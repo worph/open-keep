@@ -1,7 +1,3 @@
-export function cn(...inputs: (string | boolean | undefined | null)[]): string {
-  return inputs.filter(Boolean).join(' ')
-}
-
 export const noteColors = [
   { id: 'default', name: 'Default', light: '#ffffff', dark: '#202124' },
   { id: 'red', name: 'Red', light: '#f28b82', dark: '#5c2b29' },

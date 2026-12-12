@@ -1,27 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cn, getNoteColor, noteColors } from '../utils'
-
-describe('cn', () => {
-  it('joins multiple class names', () => {
-    expect(cn('foo', 'bar', 'baz')).toBe('foo bar baz')
-  })
-
-  it('filters out falsy values', () => {
-    expect(cn('foo', false, 'bar', null, undefined, 'baz')).toBe('foo bar baz')
-  })
-
-  it('returns empty string for no inputs', () => {
-    expect(cn()).toBe('')
-  })
-
-  it('returns empty string for all falsy inputs', () => {
-    expect(cn(false, null, undefined)).toBe('')
-  })
-
-  it('handles single class name', () => {
-    expect(cn('single')).toBe('single')
-  })
-})
+import { getNoteColor, noteColors } from '../utils'
 
 describe('getNoteColor', () => {
   it('returns light mode color for valid colorId', () => {

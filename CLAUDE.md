@@ -90,7 +90,7 @@ SQLite with four models: **Note**, **ChecklistItem**, **Label**, **NoteLabel** (
 ### Key Files
 
 - `src/lib/prisma.ts` — singleton Prisma client (avoids hot-reload connection exhaustion)
-- `src/lib/utils.ts` — `cn()` classname helper, `noteColors` array (12 colors)
+- `src/lib/utils.ts` — `noteColors` array (12 colors)
 - `src/types/index.ts` — shared TypeScript interfaces
 - `src/test/setup.ts` — mocks `next/navigation` for tests
 - `src/test/mocks/prisma.ts` — mock Prisma client for unit tests
