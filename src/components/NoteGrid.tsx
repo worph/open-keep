@@ -24,6 +24,10 @@ import { useUIStore } from '@/stores/uiStore'
 import { NoteCard, NoteCardContent } from './NoteCard'
 import type { Note } from '@/types'
 
+// Card width in px. Keep in sync with the `.masonry-grid` column minimum
+// (`minmax(240px, 1fr)`) in src/app/globals.css.
+const NOTE_CARD_WIDTH = 240
+
 interface NoteGridProps {
   notes: Note[]
 }
@@ -32,7 +36,7 @@ function MasonryGrid({ notes }: { notes: Note[] }) {
   return (
     <Masonry
       items={notes}
-      columnWidth={240}
+      columnWidth={NOTE_CARD_WIDTH}
       columnGutter={16}
       overscanBy={2}
       render={({ data }: { data: Note }) => <NoteCard note={data} />}
@@ -141,7 +145,7 @@ export function NoteGrid({ notes }: NoteGridProps) {
 
       <DragOverlay>
         {activeNote ? (
-          <div style={{ width: 240 }}>
+          <div style={{ width: NOTE_CARD_WIDTH }}>
             <NoteCardContent note={activeNote} />
           </div>
         ) : null}

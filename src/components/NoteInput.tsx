@@ -19,7 +19,7 @@ import { ColorPicker } from './ColorPicker'
 import { LabelPicker } from './LabelPicker'
 import { getNoteColor } from '@/lib/utils'
 
-interface ChecklistItem {
+interface DraftChecklistItem {
   id: string
   text: string
   isChecked: boolean
@@ -30,7 +30,7 @@ export function NoteInput() {
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [isChecklist, setIsChecklist] = useState(false)
-  const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([])
+  const [checklistItems, setChecklistItems] = useState<DraftChecklistItem[]>([])
   const [color, setColor] = useState('default')
   const [isPinned, setIsPinned] = useState(false)
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([])

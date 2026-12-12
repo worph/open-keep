@@ -70,7 +70,6 @@ function mapKeepNote(raw: KeepNoteJSON): ImportedNote {
     : []
 
   const isTrashed = raw.isTrashed || false
-  const editedUsec = raw.userEditedTimestampUsec || Date.now() * 1000
 
   return {
     title: raw.title || '',
