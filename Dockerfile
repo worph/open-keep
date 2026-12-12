@@ -5,16 +5,16 @@ RUN apt-get update && apt-get install -y openssl ca-certificates && rm -rf /var/
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 
-RUN npm install -g corepack@latest && corepack enable
+RUN npm install -g corepack@0.34.7 && corepack enable
 
 FROM base AS deps
 WORKDIR /app
 
-COPY package.json pnpm-lock.yaml* ./
+COPY package.json pnpm-lock.yaml ./
 COPY prisma ./prisma/
 
 RUN corepack install
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 RUN pnpm prisma generate
 
 FROM base AS builder
