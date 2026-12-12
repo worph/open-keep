@@ -7,6 +7,7 @@ interface NoteState {
   error: string | null
   searchQuery: string
   setSearchQuery: (query: string) => void
+  clearError: () => void
   fetchNotes: (params?: { archived?: boolean; trashed?: boolean; labelId?: string }) => Promise<void>
   createNote: (input: CreateNoteInput) => Promise<Note | null>
   updateNote: (id: string, input: UpdateNoteInput) => Promise<void>
@@ -26,6 +27,8 @@ export const useNoteStore = create<NoteState>((set, get) => ({
   searchQuery: '',
 
   setSearchQuery: (query) => set({ searchQuery: query }),
+
+  clearError: () => set({ error: null }),
 
   fetchNotes: async (params) => {
     set({ loading: true, error: null })

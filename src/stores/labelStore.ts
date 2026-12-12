@@ -5,6 +5,7 @@ interface LabelState {
   labels: Label[]
   loading: boolean
   error: string | null
+  clearError: () => void
   fetchLabels: () => Promise<void>
   createLabel: (name: string) => Promise<Label | null>
   updateLabel: (id: string, name: string) => Promise<void>
@@ -15,6 +16,8 @@ export const useLabelStore = create<LabelState>((set) => ({
   labels: [],
   loading: false,
   error: null,
+
+  clearError: () => set({ error: null }),
 
   fetchLabels: async () => {
     set({ loading: true, error: null })
