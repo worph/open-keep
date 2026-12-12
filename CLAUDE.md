@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-OpenKeep is a self-hosted note-taking app inspired by Google Keep, built with Next.js 14, Prisma (SQLite), Zustand, and Tailwind CSS. It supports notes, checklists, labels, colors, drag-and-drop reordering, archive/trash, and dark mode.
+OpenKeep is a self-hosted note-taking app inspired by Google Keep, built with Next.js 14, Prisma (SQLite), Zustand, and Tailwind CSS. It supports notes, checklists, labels, colors, drag-and-drop reordering, archive/trash, dark mode, and import from a Google Keep Takeout ZIP (`src/components/ImportModal.tsx`, `src/lib/importKeep.ts`).
 
 ## Development
 
@@ -46,7 +46,8 @@ pnpm vitest run src/stores/__tests__/noteStore.test.ts
 
 ```bash
 # These run inside the container automatically on startup.
-# To run manually on the host:
+# To run manually on the host, set DATABASE_URL first (path is relative to prisma/schema.prisma):
+export DATABASE_URL=file:../data/openkeep.db
 npx prisma migrate dev    # Apply migrations in development
 npx prisma generate       # Regenerate Prisma client
 npx prisma studio         # Visual database browser
@@ -68,10 +69,11 @@ Source: `src/app/api/mcp/` (route.ts, tools.ts, handlers.ts, errors.ts)
 
 ### API Routes (`src/app/api/`)
 
-- `notes/route.ts` — GET (list with filters: archived, trashed, labelId, search), POST (create), PUT (batch reorder)
+- `notes/route.ts` — GET (list with filters: archived, trashed, labelId, q (search)), POST (create), PUT (batch reorder)
 - `notes/[id]/route.ts` — GET, PATCH, DELETE
 - `labels/route.ts` — GET (list), POST (create)
 - `labels/[id]/route.ts` — PATCH, DELETE
+- `import/route.ts` — POST (replace all notes with an imported Google Keep set; deletes existing notes and labels, labels are not recreated)
 - `mcp/route.ts` — GET (SSE session), POST (JSON-RPC) — MCP server endpoint
 
 ### State Management (`src/stores/`)

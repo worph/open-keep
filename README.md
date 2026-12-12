@@ -12,17 +12,22 @@ docker compose logs -f     # Follow logs
 docker compose down        # Stop
 ```
 
-The container mounts your source code so changes are reflected immediately via Next.js hot reload. SQLite data persists in a Docker volume.
+The container mounts your source code so changes are reflected immediately via Next.js hot reload. SQLite data persists in `./data/openkeep.db` (bind-mounted into the container).
 
 ## Local Development without Docker
 
 ```bash
 pnpm install
+export DATABASE_URL=file:../data/openkeep.db   # path is relative to prisma/schema.prisma
 npx prisma migrate dev
-pnpm dev
+pnpm dev -p 9847
 ```
 
-The dev server runs at http://openkeep:9847.
+The dev server runs at http://localhost:9847 (the `openkeep` hostname only resolves inside the Docker network).
+
+## Importing from Google Keep
+
+The import dialog accepts a Google Takeout ZIP of your Keep notes. Importing **replaces all existing data**: every note and label is deleted before the imported notes and checklist items are created. Labels from the export are not recreated.
 
 ## Production Deployment
 
@@ -74,6 +79,10 @@ OpenKeep exposes an [MCP (Model Context Protocol)](https://modelcontextprotocol.
 | `list_labels` | List all labels |
 | `create_label` | Create a new label |
 | `delete_label` | Delete a label |
+
+### Discovery Sidecar
+
+Both the dev and production containers also start `mcp-announce-start.js`, a Beacon discovery sidecar. It listens on UDP port `DISCOVERY_PORT` (default `9099`) and announces the MCP endpoint on port `MCP_PORT` (default `9847`). If you publish the HTTP port under a different number, set `MCP_PORT` to match. The sidecar keeps its own copy of the tool list, so update it whenever `src/app/api/mcp/tools.ts` changes.
 
 ### Register with Claude Code
 
