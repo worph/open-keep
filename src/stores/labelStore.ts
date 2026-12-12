@@ -24,6 +24,7 @@ export const useLabelStore = create<LabelState>((set) => ({
       const labels = await res.json()
       set({ labels, loading: false })
     } catch (error) {
+      console.error('Failed to fetch labels:', error)
       set({ error: (error as Error).message, loading: false })
     }
   },
@@ -40,6 +41,7 @@ export const useLabelStore = create<LabelState>((set) => ({
       set((state) => ({ labels: [...state.labels, label] }))
       return label
     } catch (error) {
+      console.error('Failed to create label:', error)
       set({ error: (error as Error).message })
       return null
     }
@@ -58,6 +60,7 @@ export const useLabelStore = create<LabelState>((set) => ({
         labels: state.labels.map((l) => (l.id === id ? updatedLabel : l)),
       }))
     } catch (error) {
+      console.error('Failed to update label:', error)
       set({ error: (error as Error).message })
     }
   },
@@ -68,6 +71,7 @@ export const useLabelStore = create<LabelState>((set) => ({
       if (!res.ok) throw new Error('Failed to delete label')
       set((state) => ({ labels: state.labels.filter((l) => l.id !== id) }))
     } catch (error) {
+      console.error('Failed to delete label:', error)
       set({ error: (error as Error).message })
     }
   },

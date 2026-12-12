@@ -25,6 +25,8 @@ import type { Note } from '@/types'
 
 const URL_REGEX = /(https?:\/\/[^\s<]+)/
 
+const MAX_PREVIEW_ITEMS = 8
+
 function linkify(text: string): ReactNode {
   const parts = text.split(URL_REGEX)
   if (parts.length === 1) return text
@@ -102,7 +104,7 @@ export function NoteCardContent({ note, style, className }: NoteCardContentProps
         {note.type === 'checklist' ? (
           <div className="space-y-1">
             <ul className="space-y-1">
-              {uncheckedItems.slice(0, 8).map((item) => (
+              {uncheckedItems.slice(0, MAX_PREVIEW_ITEMS).map((item) => (
                 <li
                   key={item.id}
                   className="flex items-center gap-2 text-sm min-w-0"
@@ -117,9 +119,9 @@ export function NoteCardContent({ note, style, className }: NoteCardContentProps
                   </span>
                 </li>
               ))}
-              {uncheckedItems.length > 8 && (
+              {uncheckedItems.length > MAX_PREVIEW_ITEMS && (
                 <li className="text-xs text-gray-500">
-                  + {uncheckedItems.length - 8} more items
+                  + {uncheckedItems.length - MAX_PREVIEW_ITEMS} more items
                 </li>
               )}
             </ul>

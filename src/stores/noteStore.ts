@@ -44,6 +44,7 @@ export const useNoteStore = create<NoteState>((set, get) => ({
       const notes = await res.json()
       set({ notes, loading: false })
     } catch (error) {
+      console.error('Failed to fetch notes:', error)
       set({ error: (error as Error).message, loading: false })
     }
   },
@@ -60,6 +61,7 @@ export const useNoteStore = create<NoteState>((set, get) => ({
       set((state) => ({ notes: [note, ...state.notes] }))
       return note
     } catch (error) {
+      console.error('Failed to create note:', error)
       set({ error: (error as Error).message })
       return null
     }
@@ -78,6 +80,7 @@ export const useNoteStore = create<NoteState>((set, get) => ({
         notes: state.notes.map((n) => (n.id === id ? updatedNote : n)),
       }))
     } catch (error) {
+      console.error('Failed to update note:', error)
       set({ error: (error as Error).message })
     }
   },
@@ -88,6 +91,7 @@ export const useNoteStore = create<NoteState>((set, get) => ({
       if (!res.ok) throw new Error('Failed to delete note')
       set((state) => ({ notes: state.notes.filter((n) => n.id !== id) }))
     } catch (error) {
+      console.error('Failed to delete note:', error)
       set({ error: (error as Error).message })
     }
   },
@@ -128,6 +132,7 @@ export const useNoteStore = create<NoteState>((set, get) => ({
       })
       if (!res.ok) throw new Error('Failed to reorder notes')
     } catch (error) {
+      console.error('Failed to reorder notes:', error)
       set({ error: (error as Error).message })
     }
   },
