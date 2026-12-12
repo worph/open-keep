@@ -65,50 +65,52 @@ export async function PATCH(
       updateData.trashedAt = isTrashed ? new Date() : null
     }
 
-    if (checklistItems !== undefined) {
-      await prisma.checklistItem.deleteMany({
-        where: { noteId: id },
-      })
-
-      if (checklistItems.length > 0) {
-        await prisma.checklistItem.createMany({
-          data: checklistItems.map((item: any, index: number) => ({
-            id: item.id || undefined,
-            text: item.text,
-            isChecked: item.isChecked || false,
-            position: index,
-            noteId: id,
-          })),
+    const note = await prisma.$transaction(async (tx) => {
+      if (checklistItems !== undefined) {
+        await tx.checklistItem.deleteMany({
+          where: { noteId: id },
         })
+
+        if (checklistItems.length > 0) {
+          await tx.checklistItem.createMany({
+            data: checklistItems.map((item: any, index: number) => ({
+              id: item.id || undefined,
+              text: item.text,
+              isChecked: item.isChecked || false,
+              position: index,
+              noteId: id,
+            })),
+          })
+        }
       }
-    }
 
-    if (labelIds !== undefined) {
-      await prisma.noteLabel.deleteMany({
-        where: { noteId: id },
-      })
-
-      if (labelIds.length > 0) {
-        await prisma.noteLabel.createMany({
-          data: labelIds.map((labelId: string) => ({
-            noteId: id,
-            labelId,
-          })),
+      if (labelIds !== undefined) {
+        await tx.noteLabel.deleteMany({
+          where: { noteId: id },
         })
-      }
-    }
 
-    const note = await prisma.note.update({
-      where: { id: id },
-      data: updateData,
-      include: {
-        checklistItems: {
-          orderBy: { position: 'asc' },
+        if (labelIds.length > 0) {
+          await tx.noteLabel.createMany({
+            data: labelIds.map((labelId: string) => ({
+              noteId: id,
+              labelId,
+            })),
+          })
+        }
+      }
+
+      return tx.note.update({
+        where: { id: id },
+        data: updateData,
+        include: {
+          checklistItems: {
+            orderBy: { position: 'asc' },
+          },
+          labels: {
+            include: { label: true },
+          },
         },
-        labels: {
-          include: { label: true },
-        },
-      },
+      })
     })
 
     return NextResponse.json(note)

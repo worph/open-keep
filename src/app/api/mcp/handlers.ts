@@ -89,35 +89,37 @@ export async function handleToolCall(name: string, args: Record<string, unknown>
       if (args.color !== undefined) updateData.color = args.color
       if (args.isPinned !== undefined) updateData.isPinned = args.isPinned
 
-      if (args.checklistItems !== undefined) {
-        await prisma.checklistItem.deleteMany({ where: { noteId: id } })
-        const items = args.checklistItems as any[]
-        if (items.length > 0) {
-          await prisma.checklistItem.createMany({
-            data: items.map((item, index) => ({
-              text: item.text,
-              isChecked: item.isChecked || false,
-              position: index,
-              noteId: id,
-            })),
-          })
+      const note = await prisma.$transaction(async (tx) => {
+        if (args.checklistItems !== undefined) {
+          await tx.checklistItem.deleteMany({ where: { noteId: id } })
+          const items = args.checklistItems as any[]
+          if (items.length > 0) {
+            await tx.checklistItem.createMany({
+              data: items.map((item, index) => ({
+                text: item.text,
+                isChecked: item.isChecked || false,
+                position: index,
+                noteId: id,
+              })),
+            })
+          }
         }
-      }
 
-      if (args.labelIds !== undefined) {
-        await prisma.noteLabel.deleteMany({ where: { noteId: id } })
-        const labelIds = args.labelIds as string[]
-        if (labelIds.length > 0) {
-          await prisma.noteLabel.createMany({
-            data: labelIds.map((labelId) => ({ noteId: id, labelId })),
-          })
+        if (args.labelIds !== undefined) {
+          await tx.noteLabel.deleteMany({ where: { noteId: id } })
+          const labelIds = args.labelIds as string[]
+          if (labelIds.length > 0) {
+            await tx.noteLabel.createMany({
+              data: labelIds.map((labelId) => ({ noteId: id, labelId })),
+            })
+          }
         }
-      }
 
-      const note = await prisma.note.update({
-        where: { id },
-        data: updateData,
-        include: noteInclude,
+        return tx.note.update({
+          where: { id },
+          data: updateData,
+          include: noteInclude,
+        })
       })
       return textResult(note)
     }
