@@ -140,7 +140,6 @@ describe('PUT /api/notes', () => {
 
   it('reorders notes with valid noteIds array', async () => {
     const noteIds = ['note-1', 'note-2', 'note-3']
-    mockPrisma.$transaction.mockResolvedValue([])
 
     const request = new NextRequest('http://localhost/api/notes', {
       method: 'PUT',
@@ -151,6 +150,20 @@ describe('PUT /api/notes', () => {
 
     expect(response.status).toBe(200)
     expect(data).toEqual({ success: true })
+    expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1)
+    expect(mockPrisma.note.update).toHaveBeenCalledTimes(3)
+    expect(mockPrisma.note.update).toHaveBeenNthCalledWith(1, {
+      where: { id: 'note-1' },
+      data: { position: 0 },
+    })
+    expect(mockPrisma.note.update).toHaveBeenNthCalledWith(2, {
+      where: { id: 'note-2' },
+      data: { position: 1 },
+    })
+    expect(mockPrisma.note.update).toHaveBeenNthCalledWith(3, {
+      where: { id: 'note-3' },
+      data: { position: 2 },
+    })
   })
 
   it('returns 400 for invalid noteIds', async () => {
