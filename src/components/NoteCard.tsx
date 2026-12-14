@@ -1,6 +1,7 @@
 'use client'
 
-import { useSortable } from '@dnd-kit/sortable'
+import { useSortable } from '@dnd-kit/react/sortable'
+import { SortableKeyboardPlugin } from '@dnd-kit/dom/sortable'
 import {
   Pin,
   PinOff,
@@ -294,23 +295,27 @@ export function NoteCardContent({ note, style, className }: NoteCardContentProps
 
 interface NoteCardProps {
   note: Note
+  index?: number
+  group?: string
 }
 
-export function NoteCard({ note }: NoteCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    isDragging,
-  } = useSortable({ id: note.id })
+// Keyboard sorting only: other cards do not move while dragging, the new
+// order is applied on drop (see NoteGrid).
+const sortablePlugins = [SortableKeyboardPlugin]
+
+export function NoteCard({ note, index = 0, group }: NoteCardProps) {
+  const { ref, isDragging } = useSortable({
+    id: note.id,
+    index,
+    group,
+    plugins: sortablePlugins,
+  })
 
   return (
     <div
-      ref={setNodeRef}
+      ref={ref}
       className="w-full overflow-hidden"
       style={{ opacity: isDragging ? 0.3 : 1 }}
-      {...attributes}
-      {...listeners}
     >
       <NoteCardContent note={note} />
     </div>

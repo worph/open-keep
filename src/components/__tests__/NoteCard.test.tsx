@@ -25,11 +25,9 @@ vi.mock('@/stores/uiStore', () => ({
 }))
 
 // Mock dnd-kit
-vi.mock('@dnd-kit/sortable', () => ({
+vi.mock('@dnd-kit/react/sortable', () => ({
   useSortable: () => ({
-    attributes: {},
-    listeners: {},
-    setNodeRef: vi.fn(),
+    ref: vi.fn(),
     isDragging: false,
   }),
 }))

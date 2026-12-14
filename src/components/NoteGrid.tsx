@@ -2,22 +2,15 @@
 
 import { useState } from 'react'
 import {
-  DndContext,
+  DragDropProvider,
   DragOverlay,
-  closestCenter,
   KeyboardSensor,
   PointerSensor,
-  useSensor,
-  useSensors,
-  DragEndEvent,
-  DragStartEvent,
-} from '@dnd-kit/core'
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  rectSortingStrategy,
-} from '@dnd-kit/sortable'
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/react'
+import { PointerActivationConstraints } from '@dnd-kit/dom'
+import { arrayMove } from '@dnd-kit/helpers'
 import { Masonry } from 'masonic'
 import { useNoteStore } from '@/stores/noteStore'
 import { useUIStore } from '@/stores/uiStore'
@@ -28,27 +21,38 @@ import type { Note } from '@/types'
 // (`minmax(240px, 1fr)`) in src/app/globals.css.
 const NOTE_CARD_WIDTH = 240
 
+const sensors = [
+  PointerSensor.configure({
+    activationConstraints: [
+      new PointerActivationConstraints.Distance({ value: 8 }),
+    ],
+  }),
+  KeyboardSensor,
+]
+
 interface NoteGridProps {
   notes: Note[]
 }
 
-function MasonryGrid({ notes }: { notes: Note[] }) {
+function MasonryGrid({ notes, group }: { notes: Note[]; group: string }) {
   return (
     <Masonry
       items={notes}
       columnWidth={NOTE_CARD_WIDTH}
       columnGutter={16}
       overscanBy={2}
-      render={({ data }: { data: Note }) => <NoteCard note={data} />}
+      render={({ data, index }: { data: Note; index: number }) => (
+        <NoteCard note={data} index={index} group={group} />
+      )}
     />
   )
 }
 
-function ListGrid({ notes }: { notes: Note[] }) {
+function ListGrid({ notes, group }: { notes: Note[]; group: string }) {
   return (
     <div className="masonry-grid list-view">
-      {notes.map((note) => (
-        <NoteCard key={note.id} note={note} />
+      {notes.map((note, index) => (
+        <NoteCard key={note.id} note={note} index={index} group={group} />
       ))}
     </div>
   )
@@ -59,17 +63,6 @@ export function NoteGrid({ notes }: NoteGridProps) {
   const { reorderNotes } = useNoteStore()
   const [activeId, setActiveId] = useState<string | null>(null)
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  )
-
   const pinnedNotes = notes.filter((note) => note.isPinned)
   const unpinnedNotes = notes.filter((note) => !note.isPinned)
 
@@ -78,17 +71,18 @@ export function NoteGrid({ notes }: NoteGridProps) {
     : null
 
   const handleDragStart = (event: DragStartEvent) => {
-    setActiveId(event.active.id as string)
+    const id = event.operation.source?.id
+    setActiveId(id != null ? String(id) : null)
   }
 
   const handleDragEnd = async (event: DragEndEvent) => {
     setActiveId(null)
-    const { active, over } = event
+    const { source, target } = event.operation
 
-    if (over && active.id !== over.id) {
+    if (!event.canceled && source && target && source.id !== target.id) {
       const allNotes = [...pinnedNotes, ...unpinnedNotes]
-      const oldIndex = allNotes.findIndex((n) => n.id === active.id)
-      const newIndex = allNotes.findIndex((n) => n.id === over.id)
+      const oldIndex = allNotes.findIndex((n) => n.id === source.id)
+      const newIndex = allNotes.findIndex((n) => n.id === target.id)
 
       if (oldIndex !== -1 && newIndex !== -1) {
         const newOrder = arrayMove(allNotes, oldIndex, newIndex)
@@ -109,9 +103,8 @@ export function NoteGrid({ notes }: NoteGridProps) {
   const GridComponent = gridView ? MasonryGrid : ListGrid
 
   return (
-    <DndContext
+    <DragDropProvider
       sensors={sensors}
-      collisionDetection={closestCenter}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
@@ -120,14 +113,9 @@ export function NoteGrid({ notes }: NoteGridProps) {
           <h2 className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
             Pinned
           </h2>
-          <SortableContext
-            items={pinnedNotes.map((n) => n.id)}
-            strategy={rectSortingStrategy}
-          >
-            <div className="mb-8">
-              <GridComponent notes={pinnedNotes} />
-            </div>
-          </SortableContext>
+          <div className="mb-8">
+            <GridComponent notes={pinnedNotes} group="pinned" />
+          </div>
           {unpinnedNotes.length > 0 && (
             <h2 className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
               Others
@@ -136,12 +124,7 @@ export function NoteGrid({ notes }: NoteGridProps) {
         </>
       )}
 
-      <SortableContext
-        items={unpinnedNotes.map((n) => n.id)}
-        strategy={rectSortingStrategy}
-      >
-        <GridComponent notes={unpinnedNotes} />
-      </SortableContext>
+      <GridComponent notes={unpinnedNotes} group="others" />
 
       <DragOverlay>
         {activeNote ? (
@@ -150,6 +133,6 @@ export function NoteGrid({ notes }: NoteGridProps) {
           </div>
         ) : null}
       </DragOverlay>
-    </DndContext>
+    </DragDropProvider>
   )
 }
