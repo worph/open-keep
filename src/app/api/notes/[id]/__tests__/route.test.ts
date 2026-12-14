@@ -68,6 +68,13 @@ describe('PATCH /api/notes/[id]', () => {
     expect(mockPrisma.noteLabel.deleteMany).not.toHaveBeenCalled()
   })
 
+  it('passes isArchived through when archiving', async () => {
+    await PATCH(patchRequest({ isArchived: true }), params('note-1'))
+
+    const { data } = mockPrisma.note.update.mock.calls[0][0]
+    expect(data).toStrictEqual({ isArchived: true })
+  })
+
   it('replaces checklist items and re-indexes their positions', async () => {
     await PATCH(
       patchRequest({
@@ -92,6 +99,55 @@ describe('PATCH /api/notes/[id]', () => {
     expect(
       mockPrisma.checklistItem.deleteMany.mock.invocationCallOrder[0]
     ).toBeLessThan(mockPrisma.checklistItem.createMany.mock.invocationCallOrder[0])
+  })
+
+  it('keeps a checklist with a single item', async () => {
+    await PATCH(
+      patchRequest({ checklistItems: [{ id: 'a', text: 'Only', isChecked: true }] }),
+      params('note-1')
+    )
+
+    expect(mockPrisma.checklistItem.deleteMany).toHaveBeenCalledWith({
+      where: { noteId: 'note-1' },
+    })
+    expect(mockPrisma.checklistItem.createMany).toHaveBeenCalledWith({
+      data: [{ id: 'a', text: 'Only', isChecked: true, position: 0, noteId: 'note-1' }],
+    })
+  })
+
+  it('clears all checklist items when sent an empty list', async () => {
+    await PATCH(patchRequest({ checklistItems: [] }), params('note-1'))
+
+    expect(mockPrisma.checklistItem.deleteMany).toHaveBeenCalledWith({
+      where: { noteId: 'note-1' },
+    })
+    expect(mockPrisma.checklistItem.createMany).not.toHaveBeenCalled()
+  })
+
+  it('replaces the note labels with the ones sent', async () => {
+    await PATCH(patchRequest({ labelIds: ['l1', 'l2'] }), params('note-1'))
+
+    expect(mockPrisma.noteLabel.deleteMany).toHaveBeenCalledWith({
+      where: { noteId: 'note-1' },
+    })
+    expect(mockPrisma.noteLabel.createMany).toHaveBeenCalledWith({
+      data: [
+        { noteId: 'note-1', labelId: 'l1' },
+        { noteId: 'note-1', labelId: 'l2' },
+      ],
+    })
+    expect(
+      mockPrisma.noteLabel.deleteMany.mock.invocationCallOrder[0]
+    ).toBeLessThan(mockPrisma.noteLabel.createMany.mock.invocationCallOrder[0])
+  })
+
+  it('removes all labels when sent an empty list', async () => {
+    await PATCH(patchRequest({ labelIds: [] }), params('note-1'))
+
+    expect(mockPrisma.noteLabel.deleteMany).toHaveBeenCalledWith({
+      where: { noteId: 'note-1' },
+    })
+    expect(mockPrisma.noteLabel.createMany).not.toHaveBeenCalled()
   })
 })
 
