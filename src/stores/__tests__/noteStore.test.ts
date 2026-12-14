@@ -101,6 +101,22 @@ describe('noteStore', () => {
     })
   })
 
+  describe('when the update request fails', () => {
+    const actions = ['archiveNote', 'unarchiveNote', 'trashNote', 'restoreNote'] as const
+
+    it.each(actions)('%s keeps the note in state', async (action) => {
+      vi.mocked(fetch).mockResolvedValue({
+        ok: false,
+      } as Response)
+
+      useNoteStore.setState({ notes: [mockNote] })
+      await useNoteStore.getState()[action](mockNote.id)
+
+      expect(useNoteStore.getState().notes).toEqual([mockNote])
+      expect(useNoteStore.getState().error).toBe('Failed to update note')
+    })
+  })
+
   describe('togglePin', () => {
     it('toggles isPinned state', async () => {
       const toggledNote = { ...mockNote, isPinned: true }

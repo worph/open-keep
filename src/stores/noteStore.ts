@@ -10,7 +10,7 @@ interface NoteState {
   clearError: () => void
   fetchNotes: (params?: { archived?: boolean; trashed?: boolean; labelId?: string }) => Promise<void>
   createNote: (input: CreateNoteInput) => Promise<Note | null>
-  updateNote: (id: string, input: UpdateNoteInput) => Promise<void>
+  updateNote: (id: string, input: UpdateNoteInput) => Promise<boolean>
   deleteNote: (id: string) => Promise<void>
   archiveNote: (id: string) => Promise<void>
   unarchiveNote: (id: string) => Promise<void>
@@ -82,9 +82,11 @@ export const useNoteStore = create<NoteState>((set, get) => ({
       set((state) => ({
         notes: state.notes.map((n) => (n.id === id ? updatedNote : n)),
       }))
+      return true
     } catch (error) {
       console.error('Failed to update note:', error)
       set({ error: (error as Error).message })
+      return false
     }
   },
 
@@ -100,22 +102,22 @@ export const useNoteStore = create<NoteState>((set, get) => ({
   },
 
   archiveNote: async (id) => {
-    await get().updateNote(id, { isArchived: true })
+    if (!(await get().updateNote(id, { isArchived: true }))) return
     set((state) => ({ notes: state.notes.filter((n) => n.id !== id) }))
   },
 
   unarchiveNote: async (id) => {
-    await get().updateNote(id, { isArchived: false })
+    if (!(await get().updateNote(id, { isArchived: false }))) return
     set((state) => ({ notes: state.notes.filter((n) => n.id !== id) }))
   },
 
   trashNote: async (id) => {
-    await get().updateNote(id, { isTrashed: true })
+    if (!(await get().updateNote(id, { isTrashed: true }))) return
     set((state) => ({ notes: state.notes.filter((n) => n.id !== id) }))
   },
 
   restoreNote: async (id) => {
-    await get().updateNote(id, { isTrashed: false })
+    if (!(await get().updateNote(id, { isTrashed: false }))) return
     set((state) => ({ notes: state.notes.filter((n) => n.id !== id) }))
   },
 
