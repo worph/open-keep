@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import { mockPrisma, resetPrismaMocks } from '@/test/mocks/prisma'
-import { POST } from '../route'
+import { POST, GET } from '../route'
 import { INVALID_REQUEST, METHOD_NOT_FOUND, INVALID_PARAMS, INTERNAL_ERROR } from '../errors'
 
-function rpc(body: unknown) {
-  return new NextRequest('http://localhost/api/mcp', {
+function rpc(body: unknown, url = 'http://localhost/api/mcp') {
+  return new NextRequest(url, {
     method: 'POST',
     body: typeof body === 'string' ? body : JSON.stringify(body),
   })
@@ -50,6 +50,47 @@ describe('POST /api/mcp', () => {
 
     expect(response.status).toBe(204)
     expect(await response.text()).toBe('')
+  })
+
+  it('answers initialize with the protocol version, capabilities and server info', async () => {
+    const response = await POST(rpc({ jsonrpc: '2.0', id: 10, method: 'initialize', params: {} }))
+    const data = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(data).toEqual({
+      jsonrpc: '2.0',
+      id: 10,
+      result: {
+        protocolVersion: '2025-03-26',
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: 'open-keep', version: '1.0.0' },
+      },
+    })
+  })
+
+  it('lists every MCP tool with an input schema', async () => {
+    const response = await POST(rpc({ jsonrpc: '2.0', id: 11, method: 'tools/list' }))
+    const data = await response.json()
+
+    expect(data.id).toBe(11)
+    const names = data.result.tools.map((t: { name: string }) => t.name)
+    expect(names.sort()).toEqual(
+      [
+        'list_notes',
+        'get_note',
+        'create_note',
+        'update_note',
+        'delete_note',
+        'archive_note',
+        'trash_note',
+        'list_labels',
+        'create_label',
+        'delete_label',
+      ].sort()
+    )
+    for (const tool of data.result.tools) {
+      expect(tool.inputSchema.type).toBe('object')
+    }
   })
 
   it('returns METHOD_NOT_FOUND for an unknown method', async () => {
@@ -110,5 +151,44 @@ describe('POST /api/mcp', () => {
 
     expect(data.error).toEqual({ code: INTERNAL_ERROR, message: 'Internal error' })
     consoleSpy.mockRestore()
+  })
+
+  it('returns a plain JSON response when the sessionId is unknown', async () => {
+    const response = await POST(
+      rpc({ jsonrpc: '2.0', id: 12, method: 'initialize' }, 'http://localhost/api/mcp?sessionId=unknown')
+    )
+
+    expect(response.status).toBe(200)
+    expect((await response.json()).id).toBe(12)
+  })
+})
+
+describe('GET /api/mcp (SSE)', () => {
+  it('announces the POST endpoint and delivers POST responses on the stream', async () => {
+    const response = await GET(new NextRequest('http://localhost/api/mcp'))
+    expect(response.status).toBe(200)
+    expect(response.headers.get('Content-Type')).toBe('text/event-stream')
+
+    const reader = response.body!.getReader()
+    const decoder = new TextDecoder()
+    try {
+      const first = decoder.decode((await reader.read()).value)
+      const match = first.match(/^event: endpoint\ndata: (http:\/\/localhost\/api\/mcp\?sessionId=([\w-]+))\n\n$/)
+      expect(match).not.toBeNull()
+      const postUrl = match![1]
+
+      const postResponse = await POST(rpc({ jsonrpc: '2.0', id: 20, method: 'initialize' }, postUrl))
+      expect(postResponse.status).toBe(202)
+      expect(await postResponse.text()).toBe('')
+
+      const second = decoder.decode((await reader.read()).value)
+      expect(second.startsWith('event: message\ndata: ')).toBe(true)
+      expect(second.endsWith('\n\n')).toBe(true)
+      const payload = JSON.parse(second.slice('event: message\ndata: '.length).trim())
+      expect(payload.id).toBe(20)
+      expect(payload.result.protocolVersion).toBe('2025-03-26')
+    } finally {
+      await reader.cancel()
+    }
   })
 })

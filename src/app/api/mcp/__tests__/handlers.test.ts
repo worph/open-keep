@@ -45,6 +45,80 @@ describe('handleToolCall', () => {
     })
   })
 
+  describe('get_note', () => {
+    it('looks up the note by id and returns it', async () => {
+      mockPrisma.note.findUnique.mockResolvedValue(existingNote)
+
+      const result = await handleToolCall('get_note', { id: 'note-1' })
+
+      expect(mockPrisma.note.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'note-1' } })
+      )
+      expect(parseResult(result)).toEqual(existingNote)
+    })
+
+    it('rejects with INVALID_PARAMS when the note does not exist', async () => {
+      mockPrisma.note.findUnique.mockResolvedValue(null)
+
+      await expect(handleToolCall('get_note', { id: 'missing' })).rejects.toMatchObject({
+        code: INVALID_PARAMS,
+        message: 'Note not found: missing',
+      })
+    })
+  })
+
+  describe('create_note', () => {
+    it('places the note after the highest existing position and creates nested items and labels', async () => {
+      mockPrisma.note.findFirst.mockResolvedValue({ position: 5 })
+      mockPrisma.note.create.mockResolvedValue({ id: 'new-note' })
+
+      const result = await handleToolCall('create_note', {
+        title: 'T',
+        content: 'C',
+        type: 'checklist',
+        color: 'blue',
+        isPinned: true,
+        checklistItems: [{ text: 'a', isChecked: true }, { text: 'b' }],
+        labelIds: ['l1', 'l2'],
+      })
+
+      expect(mockPrisma.note.create.mock.calls[0][0].data).toEqual({
+        title: 'T',
+        content: 'C',
+        type: 'checklist',
+        color: 'blue',
+        isPinned: true,
+        position: 6,
+        checklistItems: {
+          create: [
+            { text: 'a', isChecked: true, position: 0 },
+            { text: 'b', isChecked: false, position: 1 },
+          ],
+        },
+        labels: { create: [{ labelId: 'l1' }, { labelId: 'l2' }] },
+      })
+      expect(parseResult(result)).toEqual({ id: 'new-note' })
+    })
+
+    it('applies defaults and position 1 when there are no notes yet', async () => {
+      mockPrisma.note.findFirst.mockResolvedValue(null)
+      mockPrisma.note.create.mockResolvedValue({ id: 'new-note' })
+
+      await handleToolCall('create_note', {})
+
+      expect(mockPrisma.note.create.mock.calls[0][0].data).toEqual({
+        title: '',
+        content: '',
+        type: 'note',
+        color: 'default',
+        isPinned: false,
+        position: 1,
+        checklistItems: undefined,
+        labels: undefined,
+      })
+    })
+  })
+
   describe('update_note', () => {
     it('replaces checklist items and labels inside the transaction', async () => {
       mockPrisma.note.findUnique.mockResolvedValue(existingNote)
@@ -106,6 +180,40 @@ describe('handleToolCall', () => {
       mockPrisma.note.findUnique.mockResolvedValue(null)
 
       await expect(handleToolCall('update_note', { id: 'missing', title: 'x' })).rejects.toMatchObject({
+        code: INVALID_PARAMS,
+        message: 'Note not found: missing',
+      })
+      expect(mockPrisma.note.update).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('archive_note', () => {
+    it('archives the note', async () => {
+      mockPrisma.note.findUnique.mockResolvedValue(existingNote)
+      mockPrisma.note.update.mockResolvedValue({ id: 'note-1', isArchived: true })
+
+      await handleToolCall('archive_note', { id: 'note-1', archive: true })
+
+      expect(mockPrisma.note.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'note-1' }, data: { isArchived: true } })
+      )
+    })
+
+    it('unarchives the note', async () => {
+      mockPrisma.note.findUnique.mockResolvedValue(existingNote)
+      mockPrisma.note.update.mockResolvedValue({ id: 'note-1', isArchived: false })
+
+      await handleToolCall('archive_note', { id: 'note-1', archive: false })
+
+      expect(mockPrisma.note.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'note-1' }, data: { isArchived: false } })
+      )
+    })
+
+    it('rejects with INVALID_PARAMS when the note does not exist', async () => {
+      mockPrisma.note.findUnique.mockResolvedValue(null)
+
+      await expect(handleToolCall('archive_note', { id: 'missing', archive: true })).rejects.toMatchObject({
         code: INVALID_PARAMS,
         message: 'Note not found: missing',
       })
