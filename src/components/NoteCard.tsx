@@ -50,6 +50,83 @@ function linkify(text: string): ReactNode {
   )
 }
 
+interface ChecklistPreviewProps {
+  items: Note['checklistItems']
+  onToggle: (itemId: string) => void
+}
+
+function ChecklistPreview({ items, onToggle }: ChecklistPreviewProps) {
+  const [completedCollapsed, setCompletedCollapsed] = useState(true)
+
+  const uncheckedItems = useMemo(() => items.filter((item) => !item.isChecked), [items])
+  const checkedItems = useMemo(() => items.filter((item) => item.isChecked), [items])
+
+  return (
+    <div className="space-y-1">
+      <ul className="space-y-1">
+        {uncheckedItems.slice(0, MAX_PREVIEW_ITEMS).map((item) => (
+          <li
+            key={item.id}
+            className="flex items-center gap-2 text-sm min-w-0"
+            onClick={(e) => {
+              e.stopPropagation()
+              onToggle(item.id)
+            }}
+          >
+            <Square className="w-4 h-4 text-gray-400 shrink-0" />
+            <span className="text-gray-700 dark:text-gray-300 break-words min-w-0">
+              {linkify(item.text)}
+            </span>
+          </li>
+        ))}
+        {uncheckedItems.length > MAX_PREVIEW_ITEMS && (
+          <li className="text-xs text-gray-500">
+            + {uncheckedItems.length - MAX_PREVIEW_ITEMS} more items
+          </li>
+        )}
+      </ul>
+
+      {checkedItems.length > 0 && (
+        <>
+          <button
+            className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-400 py-1"
+            onClick={(e) => {
+              e.stopPropagation()
+              setCompletedCollapsed(!completedCollapsed)
+            }}
+          >
+            {completedCollapsed ? (
+              <ChevronRight className="w-3 h-3" />
+            ) : (
+              <ChevronDown className="w-3 h-3" />
+            )}
+            {checkedItems.length} completed {checkedItems.length === 1 ? 'item' : 'items'}
+          </button>
+          {!completedCollapsed && (
+            <ul className="space-y-1">
+              {checkedItems.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-center gap-2 text-sm min-w-0"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onToggle(item.id)
+                  }}
+                >
+                  <Check className="w-4 h-4 text-gray-500 shrink-0" />
+                  <span className="line-through text-gray-400 dark:text-gray-500 break-words min-w-0">
+                    {linkify(item.text)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
 interface NoteCardContentProps {
   note: Note
   style?: React.CSSProperties
@@ -62,16 +139,6 @@ export function NoteCardContent({ note, style, className }: NoteCardContentProps
   const { setEditingNoteId, darkMode } = useUIStore()
   const [showColorPicker, setShowColorPicker] = useState(false)
   const [showLabelPicker, setShowLabelPicker] = useState(false)
-  const [completedCollapsed, setCompletedCollapsed] = useState(true)
-
-  const uncheckedItems = useMemo(
-    () => note.checklistItems.filter((item) => !item.isChecked),
-    [note.checklistItems]
-  )
-  const checkedItems = useMemo(
-    () => note.checklistItems.filter((item) => item.isChecked),
-    [note.checklistItems]
-  )
 
   const handleToggleChecklistItem = async (itemId: string) => {
     const updatedItems = note.checklistItems.map((item) =>
@@ -103,68 +170,7 @@ export function NoteCardContent({ note, style, className }: NoteCardContentProps
         )}
 
         {note.type === 'checklist' ? (
-          <div className="space-y-1">
-            <ul className="space-y-1">
-              {uncheckedItems.slice(0, MAX_PREVIEW_ITEMS).map((item) => (
-                <li
-                  key={item.id}
-                  className="flex items-center gap-2 text-sm min-w-0"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handleToggleChecklistItem(item.id)
-                  }}
-                >
-                  <Square className="w-4 h-4 text-gray-400 shrink-0" />
-                  <span className="text-gray-700 dark:text-gray-300 break-words min-w-0">
-                    {linkify(item.text)}
-                  </span>
-                </li>
-              ))}
-              {uncheckedItems.length > MAX_PREVIEW_ITEMS && (
-                <li className="text-xs text-gray-500">
-                  + {uncheckedItems.length - MAX_PREVIEW_ITEMS} more items
-                </li>
-              )}
-            </ul>
-
-            {checkedItems.length > 0 && (
-              <>
-                <button
-                  className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-400 py-1"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setCompletedCollapsed(!completedCollapsed)
-                  }}
-                >
-                  {completedCollapsed ? (
-                    <ChevronRight className="w-3 h-3" />
-                  ) : (
-                    <ChevronDown className="w-3 h-3" />
-                  )}
-                  {checkedItems.length} completed {checkedItems.length === 1 ? 'item' : 'items'}
-                </button>
-                {!completedCollapsed && (
-                  <ul className="space-y-1">
-                    {checkedItems.map((item) => (
-                      <li
-                        key={item.id}
-                        className="flex items-center gap-2 text-sm min-w-0"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          handleToggleChecklistItem(item.id)
-                        }}
-                      >
-                        <Check className="w-4 h-4 text-gray-500 shrink-0" />
-                        <span className="line-through text-gray-400 dark:text-gray-500 break-words min-w-0">
-                          {linkify(item.text)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </>
-            )}
-          </div>
+          <ChecklistPreview items={note.checklistItems} onToggle={handleToggleChecklistItem} />
         ) : (
           note.content && (
             <p className="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-wrap line-clamp-6 break-words">

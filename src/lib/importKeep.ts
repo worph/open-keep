@@ -46,20 +46,21 @@ function usecToISO(usec: number | undefined): string {
   return new Date(usec / 1000).toISOString()
 }
 
+// Keep stores links as annotations; append them to the content as a markdown "Links:" section.
+function appendAnnotationLinks(content: string, annotations: KeepNoteJSON['annotations']): string {
+  if (!annotations || annotations.length === 0) return content
+  const links = annotations
+    .filter((a) => a.url)
+    .map((a) => (a.title ? `- [${a.title}](${a.url})` : `- ${a.url}`))
+  if (links.length === 0) return content
+  return content ? `${content}\n\n---\nLinks:\n${links.join('\n')}` : `Links:\n${links.join('\n')}`
+}
+
 function mapKeepNote(raw: KeepNoteJSON): ImportedNote {
   const isChecklist = Array.isArray(raw.listContent) && raw.listContent.length > 0
   const color = COLOR_MAP[raw.color || 'DEFAULT'] || 'default'
 
-  let content = raw.textContent || ''
-
-  if (raw.annotations && raw.annotations.length > 0) {
-    const links = raw.annotations
-      .filter((a) => a.url)
-      .map((a) => (a.title ? `- [${a.title}](${a.url})` : `- ${a.url}`))
-    if (links.length > 0) {
-      content = content ? `${content}\n\n---\nLinks:\n${links.join('\n')}` : `Links:\n${links.join('\n')}`
-    }
-  }
+  const content = appendAnnotationLinks(raw.textContent || '', raw.annotations)
 
   const checklistItems = isChecklist
     ? raw.listContent!.map((item, i) => ({
