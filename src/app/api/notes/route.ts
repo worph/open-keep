@@ -56,8 +56,9 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { title, content, type, color, isPinned, checklistItems, labelIds } = body
 
-    const maxPosition = await prisma.note.findFirst({
-      orderBy: { position: 'desc' },
+    // Lists sort by position ascending, so a new note goes before the lowest one.
+    const minPosition = await prisma.note.findFirst({
+      orderBy: { position: 'asc' },
       select: { position: true },
     })
 
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest) {
         type: type || 'note',
         color: color || 'default',
         isPinned: isPinned || false,
-        position: (maxPosition?.position ?? 0) + 1,
+        position: minPosition ? minPosition.position - 1 : 0,
         checklistItems: checklistItems
           ? {
               create: checklistItems.map((item: any, index: number) => ({

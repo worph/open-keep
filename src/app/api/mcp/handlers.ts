@@ -46,8 +46,9 @@ async function getNote(args: ToolArgs) {
 }
 
 async function createNote(args: ToolArgs) {
-  const maxPosition = await prisma.note.findFirst({
-    orderBy: { position: 'desc' },
+  // Lists sort by position ascending, so a new note goes before the lowest one.
+  const minPosition = await prisma.note.findFirst({
+    orderBy: { position: 'asc' },
     select: { position: true },
   })
   const note = await prisma.note.create({
@@ -57,7 +58,7 @@ async function createNote(args: ToolArgs) {
       type: (args.type as string) || 'note',
       color: (args.color as string) || 'default',
       isPinned: (args.isPinned as boolean) || false,
-      position: (maxPosition?.position ?? 0) + 1,
+      position: minPosition ? minPosition.position - 1 : 0,
       checklistItems: args.checklistItems
         ? {
             create: (args.checklistItems as any[]).map((item, index) => ({

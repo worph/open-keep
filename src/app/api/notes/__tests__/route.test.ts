@@ -131,6 +131,35 @@ describe('POST /api/notes', () => {
       })
     )
   })
+
+  it('places the new note before the lowest existing position so it sorts first', async () => {
+    mockPrisma.note.findFirst.mockResolvedValue({ position: 0 })
+    mockPrisma.note.create.mockResolvedValue({ id: 'new-note' })
+
+    const request = new NextRequest('http://localhost/api/notes', {
+      method: 'POST',
+      body: JSON.stringify({ title: 'X' }),
+    })
+    await POST(request)
+
+    expect(mockPrisma.note.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ orderBy: { position: 'asc' } })
+    )
+    expect(mockPrisma.note.create.mock.calls[0][0].data.position).toBe(-1)
+  })
+
+  it('uses position 0 when there are no notes yet', async () => {
+    mockPrisma.note.findFirst.mockResolvedValue(null)
+    mockPrisma.note.create.mockResolvedValue({ id: 'new-note' })
+
+    const request = new NextRequest('http://localhost/api/notes', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    })
+    await POST(request)
+
+    expect(mockPrisma.note.create.mock.calls[0][0].data.position).toBe(0)
+  })
 })
 
 describe('PUT /api/notes', () => {

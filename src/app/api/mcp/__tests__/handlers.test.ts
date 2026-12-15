@@ -68,7 +68,7 @@ describe('handleToolCall', () => {
   })
 
   describe('create_note', () => {
-    it('places the note after the highest existing position and creates nested items and labels', async () => {
+    it('places the note before the lowest existing position and creates nested items and labels', async () => {
       mockPrisma.note.findFirst.mockResolvedValue({ position: 5 })
       mockPrisma.note.create.mockResolvedValue({ id: 'new-note' })
 
@@ -88,7 +88,7 @@ describe('handleToolCall', () => {
         type: 'checklist',
         color: 'blue',
         isPinned: true,
-        position: 6,
+        position: 4,
         checklistItems: {
           create: [
             { text: 'a', isChecked: true, position: 0 },
@@ -97,10 +97,13 @@ describe('handleToolCall', () => {
         },
         labels: { create: [{ labelId: 'l1' }, { labelId: 'l2' }] },
       })
+      expect(mockPrisma.note.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ orderBy: { position: 'asc' } })
+      )
       expect(parseResult(result)).toEqual({ id: 'new-note' })
     })
 
-    it('applies defaults and position 1 when there are no notes yet', async () => {
+    it('applies defaults and position 0 when there are no notes yet', async () => {
       mockPrisma.note.findFirst.mockResolvedValue(null)
       mockPrisma.note.create.mockResolvedValue({ id: 'new-note' })
 
@@ -112,7 +115,7 @@ describe('handleToolCall', () => {
         type: 'note',
         color: 'default',
         isPinned: false,
-        position: 1,
+        position: 0,
         checklistItems: undefined,
         labels: undefined,
       })

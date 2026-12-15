@@ -143,6 +143,11 @@ export const useNoteStore = create<NoteState>((set, get) => ({
   },
 
   reorderNotes: async (noteIds) => {
+    const previous = get().notes
+    const byId = new Map(previous.map((n) => [n.id, n]))
+    const ordered = noteIds.map((id) => byId.get(id)).filter((n): n is Note => !!n)
+    const listed = new Set(noteIds)
+    set({ notes: [...ordered, ...previous.filter((n) => !listed.has(n.id))] })
     try {
       const res = await fetch('/api/notes', {
         method: 'PUT',
@@ -152,7 +157,7 @@ export const useNoteStore = create<NoteState>((set, get) => ({
       if (!res.ok) throw new Error('Failed to reorder notes')
     } catch (error) {
       console.error('Failed to reorder notes:', error)
-      set({ error: (error as Error).message })
+      set({ notes: previous, error: (error as Error).message })
     }
   },
 }))

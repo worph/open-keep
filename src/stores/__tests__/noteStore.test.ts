@@ -117,6 +117,38 @@ describe('noteStore', () => {
     })
   })
 
+  describe('reorderNotes', () => {
+    const noteA = { ...mockNote, id: 'a' }
+    const noteB = { ...mockNote, id: 'b' }
+    const noteC = { ...mockNote, id: 'c' }
+
+    it('reorders notes in state to match the given ids', async () => {
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ success: true }),
+      } as Response)
+
+      useNoteStore.setState({ notes: [noteA, noteB, noteC] })
+      await useNoteStore.getState().reorderNotes(['c', 'a', 'b'])
+
+      expect(fetch).toHaveBeenCalledWith(
+        '/api/notes',
+        expect.objectContaining({ method: 'PUT', body: JSON.stringify({ noteIds: ['c', 'a', 'b'] }) })
+      )
+      expect(useNoteStore.getState().notes.map((n) => n.id)).toEqual(['c', 'a', 'b'])
+    })
+
+    it('restores the previous order when the request fails', async () => {
+      vi.mocked(fetch).mockResolvedValue({ ok: false } as Response)
+
+      useNoteStore.setState({ notes: [noteA, noteB, noteC] })
+      await useNoteStore.getState().reorderNotes(['c', 'a', 'b'])
+
+      expect(useNoteStore.getState().notes.map((n) => n.id)).toEqual(['a', 'b', 'c'])
+      expect(useNoteStore.getState().error).toBe('Failed to reorder notes')
+    })
+  })
+
   describe('togglePin', () => {
     it('toggles isPinned state', async () => {
       const toggledNote = { ...mockNote, isPinned: true }
