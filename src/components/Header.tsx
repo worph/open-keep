@@ -16,7 +16,7 @@ import { SearchBar } from './SearchBar'
 export function Header() {
   const { toggleSidebar, toggleDarkMode, toggleGridView, darkMode, gridView } =
     useUIStore()
-  const { fetchNotes } = useNoteStore()
+  const { refetchNotes } = useNoteStore()
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 h-16 bg-white dark:bg-[#202124] border-b border-gray-200 dark:border-gray-700 flex items-center px-4">
@@ -43,7 +43,7 @@ export function Header() {
 
       <div className="flex items-center gap-1">
         <button
-          onClick={() => fetchNotes()}
+          onClick={() => refetchNotes()}
           className="p-3 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full"
           aria-label="Refresh"
         >

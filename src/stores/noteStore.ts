@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import type { Note, CreateNoteInput, UpdateNoteInput } from '@/types'
 
+type FetchNotesParams = { archived?: boolean; trashed?: boolean; labelId?: string }
+
 interface NoteState {
   notes: Note[]
   loading: boolean
@@ -8,7 +10,8 @@ interface NoteState {
   searchQuery: string
   setSearchQuery: (query: string) => void
   clearError: () => void
-  fetchNotes: (params?: { archived?: boolean; trashed?: boolean; labelId?: string }) => Promise<void>
+  fetchNotes: (params?: FetchNotesParams) => Promise<void>
+  refetchNotes: () => Promise<void>
   createNote: (input: CreateNoteInput) => Promise<Note | null>
   updateNote: (id: string, input: UpdateNoteInput) => Promise<boolean>
   deleteNote: (id: string) => Promise<void>
@@ -19,6 +22,11 @@ interface NoteState {
   togglePin: (id: string) => Promise<void>
   reorderNotes: (noteIds: string[]) => Promise<void>
 }
+
+// Identifies the most recent fetchNotes call; responses from older calls are dropped.
+let latestFetchId = 0
+// Filters of the most recent fetchNotes call (the current view), reused by refetchNotes.
+let lastFetchParams: FetchNotesParams | undefined
 
 export const useNoteStore = create<NoteState>((set, get) => ({
   notes: [],
@@ -31,6 +39,8 @@ export const useNoteStore = create<NoteState>((set, get) => ({
   clearError: () => set({ error: null }),
 
   fetchNotes: async (params) => {
+    const fetchId = ++latestFetchId
+    lastFetchParams = params
     set({ loading: true, error: null })
     try {
       const searchParams = new URLSearchParams()
@@ -45,12 +55,16 @@ export const useNoteStore = create<NoteState>((set, get) => ({
       const res = await fetch(url)
       if (!res.ok) throw new Error('Failed to fetch notes')
       const notes = await res.json()
+      if (fetchId !== latestFetchId) return
       set({ notes, loading: false })
     } catch (error) {
+      if (fetchId !== latestFetchId) return
       console.error('Failed to fetch notes:', error)
       set({ error: (error as Error).message, loading: false })
     }
   },
+
+  refetchNotes: () => get().fetchNotes(lastFetchParams),
 
   createNote: async (input) => {
     try {

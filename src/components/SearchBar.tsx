@@ -1,29 +1,29 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { Search, X } from 'lucide-react'
 import { useNoteStore } from '@/stores/noteStore'
 
 export function SearchBar() {
-  const { searchQuery, setSearchQuery, fetchNotes } = useNoteStore()
+  const { searchQuery, setSearchQuery, refetchNotes } = useNoteStore()
   const [localQuery, setLocalQuery] = useState(searchQuery)
 
-  const debouncedSearch = useCallback(
-    debounce((query: string) => {
-      setSearchQuery(query)
-      fetchNotes()
-    }, 300),
-    [setSearchQuery, fetchNotes]
-  )
-
+  // Debounced search: only runs when the typed query differs from the applied one
+  // (so nothing is fetched on mount), and the cleanup cancels the pending timer
+  // on every change and on unmount.
   useEffect(() => {
-    debouncedSearch(localQuery)
-  }, [localQuery, debouncedSearch])
+    if (localQuery === useNoteStore.getState().searchQuery) return
+    const timeout = setTimeout(() => {
+      setSearchQuery(localQuery)
+      refetchNotes()
+    }, 300)
+    return () => clearTimeout(timeout)
+  }, [localQuery, setSearchQuery, refetchNotes])
 
   const handleClear = () => {
     setLocalQuery('')
     setSearchQuery('')
-    fetchNotes()
+    refetchNotes()
   }
 
   return (
@@ -48,16 +48,4 @@ export function SearchBar() {
       )}
     </div>
   )
-}
-
-function debounce<T extends (...args: any[]) => any>(
-  func: T,
-  wait: number
-): (...args: Parameters<T>) => void {
-  let timeout: NodeJS.Timeout | null = null
-
-  return (...args: Parameters<T>) => {
-    if (timeout) clearTimeout(timeout)
-    timeout = setTimeout(() => func(...args), wait)
-  }
 }
