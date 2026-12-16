@@ -1,22 +1,11 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import {
-  CheckSquare,
-  Palette,
-  Tag,
-  Pin,
-  X,
-  Plus,
-  Square,
-  Check,
-  ChevronDown,
-  ChevronRight,
-} from 'lucide-react'
+import { CheckSquare, Pin } from 'lucide-react'
 import { useNoteStore } from '@/stores/noteStore'
 import { useUIStore } from '@/stores/uiStore'
-import { ColorPicker } from './ColorPicker'
-import { LabelPicker } from './LabelPicker'
+import { ChecklistEditor } from './ChecklistEditor'
+import { NotePickerButtons } from './NotePickerButtons'
 import { getNoteColor } from '@/lib/utils'
 
 interface DraftChecklistItem {
@@ -34,9 +23,6 @@ export function NoteInput() {
   const [color, setColor] = useState('default')
   const [isPinned, setIsPinned] = useState(false)
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([])
-  const [showColorPicker, setShowColorPicker] = useState(false)
-  const [showLabelPicker, setShowLabelPicker] = useState(false)
-  const [completedCollapsed, setCompletedCollapsed] = useState(false)
 
   const inputRef = useRef<HTMLDivElement>(null)
   const { createNote } = useNoteStore()
@@ -51,9 +37,6 @@ export function NoteInput() {
     setIsPinned(false)
     setSelectedLabelIds([])
     setIsExpanded(false)
-    setShowColorPicker(false)
-    setShowLabelPicker(false)
-    setCompletedCollapsed(false)
   }
 
   const handleSubmit = async () => {
@@ -95,24 +78,6 @@ export function NoteInput() {
       ...checklistItems,
       { id: crypto.randomUUID(), text: '', isChecked: false },
     ])
-  }
-
-  const updateChecklistItem = (id: string, text: string) => {
-    setChecklistItems(
-      checklistItems.map((item) => (item.id === id ? { ...item, text } : item))
-    )
-  }
-
-  const toggleChecklistItem = (id: string) => {
-    setChecklistItems(
-      checklistItems.map((item) =>
-        item.id === id ? { ...item, isChecked: !item.isChecked } : item
-      )
-    )
-  }
-
-  const removeChecklistItem = (id: string) => {
-    setChecklistItems(checklistItems.filter((item) => item.id !== id))
   }
 
   const toggleChecklist = () => {
@@ -196,86 +161,11 @@ export function NoteInput() {
           </div>
 
           {isChecklist ? (
-            <div className="space-y-1">
-              {checklistItems.filter((item) => !item.isChecked).map((item) => (
-                <div key={item.id} className="flex items-center gap-2 group">
-                  <button
-                    onClick={() => toggleChecklistItem(item.id)}
-                    className="p-0.5"
-                  >
-                    <Square className="w-4 h-4 text-gray-400" />
-                  </button>
-                  <input
-                    type="text"
-                    value={item.text}
-                    onChange={(e) => updateChecklistItem(item.id, e.target.value)}
-                    placeholder="List item"
-                    className="flex-1 bg-transparent text-sm outline-none text-gray-700 dark:text-gray-300"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        addChecklistItem()
-                      }
-                    }}
-                  />
-                  <button
-                    onClick={() => removeChecklistItem(item.id)}
-                    className="p-1 opacity-0 group-hover:opacity-100 hover:bg-gray-200 dark:hover:bg-gray-600 rounded"
-                  >
-                    <X className="w-3 h-3 text-gray-500" />
-                  </button>
-                </div>
-              ))}
-              <button
-                onClick={addChecklistItem}
-                className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 py-1"
-              >
-                <Plus className="w-4 h-4" />
-                List item
-              </button>
-
-              {checklistItems.filter((item) => item.isChecked).length > 0 && (
-                <>
-                  <div className="border-t border-gray-200 dark:border-gray-600 my-2" />
-                  <button
-                    onClick={() => setCompletedCollapsed(!completedCollapsed)}
-                    className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-400 py-1"
-                  >
-                    {completedCollapsed ? (
-                      <ChevronRight className="w-4 h-4" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4" />
-                    )}
-                    {checklistItems.filter((item) => item.isChecked).length} completed{' '}
-                    {checklistItems.filter((item) => item.isChecked).length === 1 ? 'item' : 'items'}
-                  </button>
-                  {!completedCollapsed &&
-                    checklistItems.filter((item) => item.isChecked).map((item) => (
-                      <div key={item.id} className="flex items-center gap-2 group">
-                        <button
-                          onClick={() => toggleChecklistItem(item.id)}
-                          className="p-0.5"
-                        >
-                          <Check className="w-4 h-4 text-gray-500" />
-                        </button>
-                        <input
-                          type="text"
-                          value={item.text}
-                          onChange={(e) => updateChecklistItem(item.id, e.target.value)}
-                          placeholder="List item"
-                          className="flex-1 bg-transparent text-sm outline-none line-through text-gray-400 dark:text-gray-500"
-                        />
-                        <button
-                          onClick={() => removeChecklistItem(item.id)}
-                          className="p-1 opacity-0 group-hover:opacity-100 hover:bg-gray-200 dark:hover:bg-gray-600 rounded"
-                        >
-                          <X className="w-3 h-3 text-gray-500" />
-                        </button>
-                      </div>
-                    ))}
-                </>
-              )}
-            </div>
+            <ChecklistEditor
+              items={checklistItems}
+              onChange={setChecklistItems}
+              onAdd={addChecklistItem}
+            />
           ) : (
             <textarea
               placeholder="Take a note..."
@@ -297,54 +187,12 @@ export function NoteInput() {
               <CheckSquare className="w-4 h-4 text-gray-600 dark:text-gray-300" />
             </button>
 
-            <div className="relative">
-              <button
-                onClick={() => {
-                  setShowColorPicker(!showColorPicker)
-                  setShowLabelPicker(false)
-                }}
-                className="p-2 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-full"
-                title="Background color"
-              >
-                <Palette className="w-4 h-4 text-gray-600 dark:text-gray-300" />
-              </button>
-              {showColorPicker && (
-                <ColorPicker
-                  selectedColor={color}
-                  onSelect={(c) => {
-                    setColor(c)
-                    setShowColorPicker(false)
-                  }}
-                  onClose={() => setShowColorPicker(false)}
-                />
-              )}
-            </div>
-
-            <div className="relative">
-              <button
-                onClick={() => {
-                  setShowLabelPicker(!showLabelPicker)
-                  setShowColorPicker(false)
-                }}
-                className="p-2 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-full"
-                title="Add label"
-              >
-                <Tag className="w-4 h-4 text-gray-600 dark:text-gray-300" />
-              </button>
-              {showLabelPicker && (
-                <LabelPicker
-                  selectedLabelIds={selectedLabelIds}
-                  onToggle={(labelId) => {
-                    setSelectedLabelIds((prev) =>
-                      prev.includes(labelId)
-                        ? prev.filter((id) => id !== labelId)
-                        : [...prev, labelId]
-                    )
-                  }}
-                  onClose={() => setShowLabelPicker(false)}
-                />
-              )}
-            </div>
+            <NotePickerButtons
+              color={color}
+              onColorChange={setColor}
+              selectedLabelIds={selectedLabelIds}
+              setSelectedLabelIds={setSelectedLabelIds}
+            />
           </div>
 
           <button
