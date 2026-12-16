@@ -28,6 +28,17 @@ export interface ImportedNote {
   checklistItems: { text: string; isChecked: boolean; position: number }[]
 }
 
+// A Keep JSON file that could not be read or parsed, with the reason.
+export interface SkippedKeepFile {
+  path: string
+  error: string
+}
+
+export interface KeepParseResult {
+  notes: ImportedNote[]
+  skipped: SkippedKeepFile[]
+}
+
 const COLOR_MAP: Record<string, string> = {
   DEFAULT: 'default',
   RED: 'red',
@@ -88,9 +99,11 @@ function mapKeepNote(raw: KeepNoteJSON): ImportedNote {
   }
 }
 
-export async function parseKeepZip(file: File): Promise<ImportedNote[]> {
+// Parses a Takeout ZIP and reports the Keep files that could not be parsed.
+export async function parseKeepZipWithReport(file: File): Promise<KeepParseResult> {
   const zip = await JSZip.loadAsync(file)
   const notes: ImportedNote[] = []
+  const skipped: SkippedKeepFile[] = []
 
   const jsonFiles = Object.keys(zip.files).filter(
     (path) => path.endsWith('.json') && path.includes('Keep/')
@@ -108,9 +121,8 @@ export async function parseKeepZip(file: File): Promise<ImportedNote[]> {
       }
 
       notes.push(note)
-    } catch {
-      // Skip files that fail to parse
-      continue
+    } catch (error) {
+      skipped.push({ path, error: error instanceof Error ? error.message : String(error) })
     }
   }
 
@@ -120,5 +132,9 @@ export async function parseKeepZip(file: File): Promise<ImportedNote[]> {
     note.position = i
   })
 
-  return notes
+  return { notes, skipped }
+}
+
+export async function parseKeepZip(file: File): Promise<ImportedNote[]> {
+  return (await parseKeepZipWithReport(file)).notes
 }

@@ -44,7 +44,8 @@ export function NoteEditor() {
   if (!note) return null
 
   const handleClose = async () => {
-    await updateNote(note.id, {
+    // Keep the editor open (and the user's edits) if the save failed.
+    const saved = await updateNote(note.id, {
       title: title.trim(),
       content: isChecklist ? '' : content.trim(),
       type: isChecklist ? 'checklist' : 'note',
@@ -58,7 +59,7 @@ export function NoteEditor() {
         : [],
       labelIds: selectedLabelIds,
     })
-    setEditingNoteId(null)
+    if (saved) setEditingNoteId(null)
   }
 
   const handleArchive = async () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import JSZip from 'jszip'
-import { parseKeepZip } from '../importKeep'
+import { parseKeepZip, parseKeepZipWithReport } from '../importKeep'
 
 async function buildZip(entries: Record<string, string | object>): Promise<File> {
   const zip = new JSZip()
@@ -174,5 +174,24 @@ describe('parseKeepZip', () => {
       ['Mid', 1],
       ['Old', 2],
     ])
+  })
+
+  it('reports files that fail to parse instead of dropping them silently', async () => {
+    const file = await buildZip({
+      'Takeout/Keep/good.json': {
+        title: 'Keep me',
+        createdTimestampUsec: CREATED_USEC,
+        userEditedTimestampUsec: EDITED_USEC,
+      },
+      'Takeout/Keep/broken.json': '{ not json',
+      'Takeout/Keep/blank.json': { title: '', textContent: '' },
+    })
+
+    const { notes, skipped } = await parseKeepZipWithReport(file)
+
+    expect(notes.map((n) => n.title)).toEqual(['Keep me'])
+    expect(skipped).toHaveLength(1)
+    expect(skipped[0].path).toBe('Takeout/Keep/broken.json')
+    expect(skipped[0].error).toEqual(expect.any(String))
   })
 })

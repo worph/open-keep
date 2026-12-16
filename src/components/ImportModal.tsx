@@ -5,7 +5,7 @@ import { X, Upload, CheckCircle, AlertCircle, Loader2 } from 'lucide-react'
 import { useUIStore } from '@/stores/uiStore'
 import { useNoteStore } from '@/stores/noteStore'
 import { useLabelStore } from '@/stores/labelStore'
-import { parseKeepZip } from '@/lib/importKeep'
+import { parseKeepZipWithReport } from '@/lib/importKeep'
 
 type Status = 'idle' | 'parsing' | 'uploading' | 'done' | 'error'
 
@@ -42,7 +42,11 @@ export function ImportModal() {
       setStatus('parsing')
       setMessage('Parsing ZIP file...')
 
-      const notes = await parseKeepZip(file)
+      const { notes, skipped } = await parseKeepZipWithReport(file)
+
+      if (skipped.length > 0) {
+        console.warn('Skipped Keep files that could not be parsed:', skipped)
+      }
 
       if (notes.length === 0) {
         setStatus('error')
@@ -65,7 +69,11 @@ export function ImportModal() {
       }
 
       setStatus('done')
-      setMessage(`Successfully imported ${notes.length} notes!`)
+      setMessage(
+        skipped.length > 0
+          ? `Imported ${notes.length} notes. ${skipped.length} file(s) could not be read and were skipped.`
+          : `Successfully imported ${notes.length} notes!`
+      )
 
       // Refresh the UI
       await Promise.all([fetchNotes(), fetchLabels()])
