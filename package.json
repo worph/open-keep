@@ -63,7 +63,9 @@
       "esbuild@^0.27": "^0.28.1",
       "postcss-selector-parser@^6": "^6.1.5",
       "effect@^3": "^3.22.6",
-      "deepmerge-ts@^7": "^8.0.2"
+      "deepmerge-ts@^7": "^8.0.2",
+      "semver@^6": "^6.3.2",
+      "semver@^7": "^7.8.6"
     }
   }
 }
