@@ -1,6 +1,6 @@
 FROM node:26-slim AS base
 
-RUN apt-get update && apt-get install -y openssl=3.5.10-1~deb13u1 libssl3t64=3.5.10-1~deb13u1 ca-certificates=20250419+deb13u1 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends openssl=3.5.10-1~deb13u1 libssl3t64=3.5.10-1~deb13u1 ca-certificates=20250419+deb13u1 && rm -rf /var/lib/apt/lists/*
 
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
