@@ -1,10 +1,16 @@
 # OpenKeep
 
-A self-hosted note-taking app inspired by Google Keep, built with Next.js 14, Prisma (SQLite), Zustand, and Tailwind CSS.
+A self-hosted note-taking app inspired by Google Keep, built with Next.js 15, Prisma (SQLite), Zustand, and Tailwind CSS.
 
 ## Local Development with Docker
 
-The `docker-compose.yml` is configured for local development with hot reload:
+The `docker-compose.yml` is configured for local development with hot reload. It attaches the container to an external `mcp-net` network, which you must create once per machine:
+
+```bash
+docker network create mcp-net   # First time only (once per machine)
+```
+
+Then:
 
 ```bash
 docker compose up -d      # Start the dev server (port 9847)

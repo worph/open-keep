@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-OpenKeep is a self-hosted note-taking app inspired by Google Keep, built with Next.js 14, Prisma (SQLite), Zustand, and Tailwind CSS. It supports notes, checklists, labels, colors, drag-and-drop reordering, archive/trash, dark mode, and import from a Google Keep Takeout ZIP (`src/components/ImportModal.tsx`, `src/lib/importKeep.ts`).
+OpenKeep is a self-hosted note-taking app inspired by Google Keep, built with Next.js 15, Prisma (SQLite), Zustand, and Tailwind CSS. It supports notes, checklists, labels, colors, drag-and-drop reordering, archive/trash, dark mode, and import from a Google Keep Takeout ZIP (`src/components/ImportModal.tsx`, `src/lib/importKeep.ts`).
 
 ## Development
 
@@ -34,7 +34,7 @@ pnpm test                 # Run all tests once (vitest run)
 pnpm test:watch           # Watch mode
 pnpm test:ui              # Browser-based test UI
 pnpm test:coverage        # Coverage report (v8 provider)
-pnpm lint                 # ESLint
+pnpm lint                 # next lint — not set up yet (no ESLint config or eslint dependency): opens the ESLint setup prompt, exits 1 without a TTY
 ```
 
 Run a single test file:
@@ -76,6 +76,8 @@ Source: `src/app/api/mcp/` (route.ts, tools.ts, handlers.ts, errors.ts)
 - `import/route.ts` — POST (replace all notes with an imported Google Keep set; deletes existing notes and labels, labels are not recreated)
 - `mcp/route.ts` — GET (SSE session), POST (JSON-RPC) — MCP server endpoint
 
+All `/api/*` routes (including import and mcp) pass through `src/middleware.ts`, a CSRF check: POST/PUT/PATCH without `Content-Type: application/json` get 415, and any non-GET/HEAD/OPTIONS request whose `Origin` header doesn't match the host gets 403. Requests with no `Origin` header (e.g. MCP clients) skip the origin check.
+
 ### State Management (`src/stores/`)
 
 Three Zustand stores:
@@ -89,6 +91,7 @@ SQLite with four models: **Note**, **ChecklistItem**, **Label**, **NoteLabel** (
 
 ### Key Files
 
+- `src/middleware.ts` — CSRF protection for `/api/*` (JSON Content-Type required, foreign Origin rejected)
 - `src/lib/prisma.ts` — singleton Prisma client (avoids hot-reload connection exhaustion)
 - `src/lib/utils.ts` — `noteColors` array (12 colors)
 - `src/types/index.ts` — shared TypeScript interfaces
