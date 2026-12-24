@@ -43,11 +43,13 @@ COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/node_modules/.pnpm ./node_modules/.pnpm
 COPY mcp-announce.js mcp-announce-start.js ./
 
-RUN mkdir -p /app/data && chmod 777 /app/data
-RUN chmod -R a+rw /app/prisma
+RUN mkdir -p /app/data && chown -R node:node /app/data /app/prisma
 
 COPY entrypoint.sh /app/entrypoint.sh
 RUN chmod 755 /app/entrypoint.sh
+
+# Unprivileged user from the node base image (UID/GID 1000)
+USER node
 
 EXPOSE 9847
 

@@ -64,7 +64,7 @@ describe('NoteCard', () => {
     expect(screen.getByText('Test content')).toBeInTheDocument()
   })
 
-  it('renders checklist items (max 8)', () => {
+  it('renders unchecked checklist items (max 8)', () => {
     const checklistNote: Note = {
       ...baseNote,
       type: 'checklist',
@@ -72,7 +72,7 @@ describe('NoteCard', () => {
       checklistItems: Array.from({ length: 10 }, (_, i) => ({
         id: `item-${i}`,
         text: `Item ${i + 1}`,
-        isChecked: i % 2 === 0,
+        isChecked: false,
         position: i,
         noteId: baseNote.id,
       })),

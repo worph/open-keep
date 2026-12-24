@@ -49,7 +49,7 @@ Example `docker-compose.prod.yml`:
 services:
   openkeep:
     image: openkeep
-    user: "1000:1000"
+    user: "1000:1000"   # optional, this is the default
     ports:
       - "9847:9847"
     volumes:
@@ -57,15 +57,28 @@ services:
     restart: unless-stopped
 ```
 
-The `user:` directive runs the container as the specified UID:GID. Ensure the
-host data directory is writable by that user:
+The image runs as the unprivileged `node` user (UID/GID 1000) by default. The
+`user:` directive is only needed to run it as a different UID:GID. Ensure the
+host data directory is writable by the user the container runs as:
 
 ```bash
-mkdir -p ./data && chown 1000:1000 ./data
+mkdir -p ./data && sudo chown -R 1000:1000 ./data
 ```
 
-If you omit `user:`, the container runs as root, which also works but is less
-secure.
+### Upgrading from an image that ran as root
+
+Earlier images ran as root unless `user:` was set, so an existing database may be
+owned by root, and the new image cannot write to it. Stop the container and
+change the owner once before starting the new image (use your own UID:GID if you
+set `user:`):
+
+```bash
+# Bind mount
+sudo chown -R 1000:1000 ./data
+
+# Named volume (replace openkeep_data with your volume name)
+docker run --rm --user root --entrypoint chown -v openkeep_data:/app/data openkeep -R 1000:1000 /app/data
+```
 
 ## MCP Integration
 
