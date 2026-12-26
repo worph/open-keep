@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 import { mockPrisma, resetPrismaMocks } from '@/test/mocks/prisma'
 import { GET, POST, PUT } from '../route'

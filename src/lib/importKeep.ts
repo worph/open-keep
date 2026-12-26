@@ -134,7 +134,3 @@ export async function parseKeepZipWithReport(file: File): Promise<KeepParseResul
 
   return { notes, skipped }
 }
-
-export async function parseKeepZip(file: File): Promise<ImportedNote[]> {
-  return (await parseKeepZipWithReport(file)).notes
-}

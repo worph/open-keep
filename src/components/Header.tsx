@@ -2,7 +2,6 @@
 
 import {
   Menu,
-  Search,
   RefreshCw,
   Grid,
   List,

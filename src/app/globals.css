@@ -66,13 +66,3 @@ body {
 .dark .note-card:hover {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
 }
-
-/* Focus styles */
-.focus-ring:focus-visible {
-  outline: 2px solid #1a73e8;
-  outline-offset: 2px;
-}
-
-.dark .focus-ring:focus-visible {
-  outline-color: #8ab4f8;
-}

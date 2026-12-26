@@ -183,7 +183,6 @@ export function NoteEditor() {
             </button>
 
             <NotePickerButtons
-              noteId={note.id}
               color={color}
               onColorChange={setColor}
               selectedLabelIds={selectedLabelIds}

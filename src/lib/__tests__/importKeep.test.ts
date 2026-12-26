@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import JSZip from 'jszip'
-import { parseKeepZip, parseKeepZipWithReport } from '../importKeep'
+import { parseKeepZipWithReport } from '../importKeep'
 
 async function buildZip(entries: Record<string, string | object>): Promise<File> {
   const zip = new JSZip()
@@ -16,7 +16,7 @@ const EDITED_USEC = 1700000000000000
 // 2023-01-01T00:00:00.000Z
 const CREATED_USEC = 1672531200000000
 
-describe('parseKeepZip', () => {
+describe('parseKeepZipWithReport', () => {
   it('maps a text note with color and timestamps', async () => {
     const file = await buildZip({
       'Takeout/Keep/text.json': {
@@ -31,7 +31,7 @@ describe('parseKeepZip', () => {
       },
     })
 
-    const notes = await parseKeepZip(file)
+    const { notes } = await parseKeepZipWithReport(file)
 
     expect(notes).toEqual([
       {
@@ -62,7 +62,7 @@ describe('parseKeepZip', () => {
       },
     })
 
-    const [note] = await parseKeepZip(file)
+    const { notes: [note] } = await parseKeepZipWithReport(file)
 
     expect(note.color).toBe('default')
     expect(note.isTrashed).toBe(true)
@@ -83,7 +83,7 @@ describe('parseKeepZip', () => {
       },
     })
 
-    const [note] = await parseKeepZip(file)
+    const { notes: [note] } = await parseKeepZipWithReport(file)
 
     expect(note.type).toBe('checklist')
     expect(note.content).toBe('')
@@ -113,7 +113,7 @@ describe('parseKeepZip', () => {
       },
     })
 
-    const notes = await parseKeepZip(file)
+    const { notes } = await parseKeepZipWithReport(file)
 
     expect(notes[0].content).toBe(
       'Body\n\n---\nLinks:\n- [Example](https://example.com)\n- https://bare.example'
@@ -143,7 +143,7 @@ describe('parseKeepZip', () => {
       'Takeout/Keep/note.html': '<p>html export</p>',
     })
 
-    const notes = await parseKeepZip(file)
+    const { notes } = await parseKeepZipWithReport(file)
 
     expect(notes.map((n) => n.title)).toEqual(['Keep me'])
   })
@@ -167,7 +167,7 @@ describe('parseKeepZip', () => {
       },
     })
 
-    const notes = await parseKeepZip(file)
+    const { notes } = await parseKeepZipWithReport(file)
 
     expect(notes.map((n) => [n.title, n.position])).toEqual([
       ['New', 0],

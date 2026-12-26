@@ -129,11 +129,9 @@ function ChecklistPreview({ items, onToggle }: ChecklistPreviewProps) {
 
 interface NoteCardContentProps {
   note: Note
-  style?: React.CSSProperties
-  className?: string
 }
 
-export function NoteCardContent({ note, style, className }: NoteCardContentProps) {
+export function NoteCardContent({ note }: NoteCardContentProps) {
   const { updateNote, archiveNote, unarchiveNote, trashNote, restoreNote, togglePin, deleteNote } =
     useNoteStore()
   const { setEditingNoteId, darkMode } = useUIStore()
@@ -151,13 +149,12 @@ export function NoteCardContent({ note, style, className }: NoteCardContentProps
     <div
       style={{
         backgroundColor: getNoteColor(note.color, darkMode),
-        ...style,
       }}
       className={`note-card rounded-lg border group cursor-pointer overflow-hidden ${
         note.color === 'default'
           ? 'border-gray-200 dark:border-gray-600'
           : 'border-transparent'
-      } ${className ?? ''}`}
+      }`}
     >
       <div
         className="p-3 overflow-hidden"

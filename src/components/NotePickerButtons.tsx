@@ -6,7 +6,6 @@ import { ColorPicker } from './ColorPicker'
 import { LabelPicker } from './LabelPicker'
 
 interface NotePickerButtonsProps {
-  noteId?: string
   color: string
   onColorChange: (color: string) => void
   selectedLabelIds: string[]
@@ -14,7 +13,6 @@ interface NotePickerButtonsProps {
 }
 
 export function NotePickerButtons({
-  noteId,
   color,
   onColorChange,
   selectedLabelIds,
@@ -61,7 +59,6 @@ export function NotePickerButtons({
         </button>
         {showLabelPicker && (
           <LabelPicker
-            noteId={noteId}
             selectedLabelIds={selectedLabelIds}
             onToggle={(labelId) => {
               setSelectedLabelIds((prev) =>
