@@ -25,15 +25,24 @@ export function Sidebar() {
   const { labels } = useLabelStore()
   const [mcpExpanded, setMcpExpanded] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [copyFailed, setCopyFailed] = useState(false)
 
   const mcpUrl = typeof window !== 'undefined'
     ? `${window.location.origin}/api/mcp`
     : '/api/mcp'
 
-  const copyMcpUrl = () => {
-    navigator.clipboard.writeText(mcpUrl)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+  const copyMcpUrl = async () => {
+    try {
+      // navigator.clipboard is undefined outside a secure context (plain HTTP).
+      await navigator.clipboard.writeText(mcpUrl)
+      setCopyFailed(false)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch (error) {
+      console.error('Failed to copy MCP URL:', error)
+      setCopied(false)
+      setCopyFailed(true)
+    }
   }
 
   const navItems = [
@@ -161,6 +170,11 @@ export function Sidebar() {
                   )}
                 </button>
               </div>
+              {copyFailed && (
+                <p role="alert" className="mt-1 text-red-600 dark:text-red-400">
+                  Copy failed. Select the URL to copy it manually.
+                </p>
+              )}
             </div>
             <div>
               <span className="font-medium text-gray-700 dark:text-gray-300">Available tools:</span>

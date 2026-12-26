@@ -50,7 +50,7 @@ export function NoteInput() {
       return
     }
 
-    await createNote({
+    const note = await createNote({
       title: title.trim(),
       content: isChecklist ? '' : content.trim(),
       type: isChecklist ? 'checklist' : 'note',
@@ -64,7 +64,8 @@ export function NoteInput() {
       labelIds: selectedLabelIds.length > 0 ? selectedLabelIds : undefined,
     })
 
-    reset()
+    // createNote returns null on failure: keep the draft so it can be retried.
+    if (note) reset()
   }
 
   const handleClickOutside = (e: React.MouseEvent) => {
