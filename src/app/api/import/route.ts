@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { logError } from '@/lib/logError'
 import { prisma } from '@/lib/prisma'
 import type { ImportedNote } from '@/lib/importKeep'
 
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, count: notes.length })
   } catch (error) {
-    console.error('Failed to import notes:', error)
+    logError('Failed to import notes:', error)
     return NextResponse.json({ error: 'Failed to import notes' }, { status: 500 })
   }
 }

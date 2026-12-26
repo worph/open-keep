@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server'
+import { logError } from '@/lib/logError'
 import { MCP_TOOLS } from './tools'
 import { handleToolCall } from './handlers'
 import { McpError, INVALID_REQUEST, METHOD_NOT_FOUND, INTERNAL_ERROR } from './errors'
@@ -84,7 +85,7 @@ export async function POST(request: NextRequest) {
     if (e instanceof McpError) {
       return Response.json(jsonrpcError(id ?? null, e.code, e.message))
     }
-    console.error('MCP error:', e)
+    logError('MCP error:', e)
     return Response.json(jsonrpcError(id ?? null, INTERNAL_ERROR, 'Internal error'))
   }
 }

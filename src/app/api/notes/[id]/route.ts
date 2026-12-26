@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { logError } from '@/lib/logError'
 import { prisma } from '@/lib/prisma'
 
 export async function GET(
@@ -115,7 +116,7 @@ export async function PATCH(
 
     return NextResponse.json(note)
   } catch (error) {
-    console.error('Failed to update note:', error)
+    logError('Failed to update note:', error)
     return NextResponse.json({ error: 'Failed to update note' }, { status: 500 })
   }
 }

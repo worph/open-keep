@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { logError } from '@/lib/logError'
 import { prisma } from '@/lib/prisma'
 
 export async function GET(request: NextRequest) {
@@ -99,7 +100,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(note, { status: 201 })
   } catch (error) {
-    console.error('Failed to create note:', error)
+    logError('Failed to create note:', error)
     return NextResponse.json({ error: 'Failed to create note' }, { status: 500 })
   }
 }
