@@ -117,8 +117,6 @@ A simple, open-source Google Keep alternative for personal note management.
 
 ```
 ┌──────────────────────────────────┐
-│ 📌                          [...] │  ← Pin icon + overflow menu
-├──────────────────────────────────┤
 │ Note Title                        │  ← Optional title
 ├──────────────────────────────────┤
 │ Note content preview text here    │  ← Content (truncated)
@@ -126,7 +124,7 @@ A simple, open-source Google Keep alternative for personal note management.
 ├──────────────────────────────────┤
 │ [Label1] [Label2]                 │  ← Labels chips
 ├──────────────────────────────────┤
-│ [🎨] [📁] [...]                   │  ← Action bar (on hover)
+│ [📌] [🎨] [🏷️] [📁] [🗑️]          │  ← Action bar (on hover)
 └──────────────────────────────────┘
 ```
 
@@ -134,9 +132,13 @@ A simple, open-source Google Keep alternative for personal note management.
 
 | Icon | Action |
 |------|--------|
+| 📌 | Pin/unpin note |
 | 🎨 | Change background color |
-| 📁 | Archive note |
-| ⋮ | More options (delete, labels) |
+| 🏷️ | Add label |
+| 📁 | Archive/unarchive note |
+| 🗑️ | Delete note (move to trash) |
+
+Notes in the trash show only two actions: Restore and Delete forever.
 
 ---
 
@@ -236,7 +238,7 @@ interface Label {
 
 ### 7.3 Drag and Drop
 - Notes can be reordered via drag and drop
-- Visual placeholder shows drop position
+- The dragged card is dimmed in place while a copy follows the pointer; the new order is applied on drop
 - Order persists across sessions
 
 ---
