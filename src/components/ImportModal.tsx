@@ -27,8 +27,7 @@ export function ImportModal() {
 
   const handleClose = useCallback(() => {
     setImportModalOpen(false)
-    // Reset after close animation
-    setTimeout(reset, 150)
+    reset()
   }, [setImportModalOpen, reset])
 
   const handleFile = useCallback(async (file: File) => {

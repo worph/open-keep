@@ -14,7 +14,6 @@ export const noteColors = [
 ] as const
 
 export function getNoteColor(colorId: string, isDark: boolean): string {
-  const color = noteColors.find((c) => c.id === colorId)
-  if (!color) return isDark ? '#202124' : '#ffffff'
+  const color = noteColors.find((c) => c.id === colorId) ?? noteColors[0]
   return isDark ? color.dark : color.light
 }
