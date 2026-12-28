@@ -67,6 +67,11 @@ export async function PATCH(
     }
 
     const note = await prisma.$transaction(async (tx) => {
+      // Checked first: for a missing note the createMany calls below would fail
+      // with a foreign key error instead of "not found".
+      const existing = await tx.note.findUnique({ where: { id }, select: { id: true } })
+      if (existing === null) return null
+
       if (checklistItems !== undefined) {
         await tx.checklistItem.deleteMany({
           where: { noteId: id },
@@ -114,8 +119,15 @@ export async function PATCH(
       })
     })
 
+    if (note === null) {
+      return NextResponse.json({ error: 'Note not found' }, { status: 404 })
+    }
+
     return NextResponse.json(note)
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return NextResponse.json({ error: 'Note not found' }, { status: 404 })
+    }
     logError('Failed to update note:', error)
     return NextResponse.json({ error: 'Failed to update note' }, { status: 500 })
   }
@@ -132,7 +144,10 @@ export async function DELETE(
     })
 
     return NextResponse.json({ success: true })
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return NextResponse.json({ error: 'Note not found' }, { status: 404 })
+    }
     console.error('Failed to delete note:', error)
     return NextResponse.json({ error: 'Failed to delete note' }, { status: 500 })
   }

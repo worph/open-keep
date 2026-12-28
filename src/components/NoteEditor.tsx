@@ -13,7 +13,7 @@ import { useUIStore } from '@/stores/uiStore'
 import { ChecklistEditor } from './ChecklistEditor'
 import { NotePickerButtons } from './NotePickerButtons'
 import { getNoteColor } from '@/lib/utils'
-import type { ChecklistItem } from '@/types'
+import type { ChecklistItem, UpdateNoteInput } from '@/types'
 
 export function NoteEditor() {
   const { notes, updateNote, archiveNote, trashNote } = useNoteStore()
@@ -43,33 +43,35 @@ export function NoteEditor() {
 
   if (!note) return null
 
+  const getEdits = (): UpdateNoteInput => ({
+    title: title.trim(),
+    content: isChecklist ? '' : content.trim(),
+    type: isChecklist ? 'checklist' : 'note',
+    color,
+    isPinned,
+    checklistItems: isChecklist
+      ? checklistItems.map((item, index) => ({
+          ...item,
+          position: index,
+        }))
+      : [],
+    labelIds: selectedLabelIds,
+  })
+
+  // Each of these keeps the editor open (and the user's edits) if the save failed.
   const handleClose = async () => {
-    // Keep the editor open (and the user's edits) if the save failed.
-    const saved = await updateNote(note.id, {
-      title: title.trim(),
-      content: isChecklist ? '' : content.trim(),
-      type: isChecklist ? 'checklist' : 'note',
-      color,
-      isPinned,
-      checklistItems: isChecklist
-        ? checklistItems.map((item, index) => ({
-            ...item,
-            position: index,
-          }))
-        : [],
-      labelIds: selectedLabelIds,
-    })
+    const saved = await updateNote(note.id, getEdits())
     if (saved) setEditingNoteId(null)
   }
 
   const handleArchive = async () => {
-    await archiveNote(note.id)
-    setEditingNoteId(null)
+    const saved = await archiveNote(note.id, getEdits())
+    if (saved) setEditingNoteId(null)
   }
 
   const handleTrash = async () => {
-    await trashNote(note.id)
-    setEditingNoteId(null)
+    const saved = await trashNote(note.id, getEdits())
+    if (saved) setEditingNoteId(null)
   }
 
   const toggleChecklist = () => {

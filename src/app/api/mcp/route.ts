@@ -56,6 +56,10 @@ export async function POST(request: NextRequest) {
     return Response.json(jsonrpcError(null, INVALID_REQUEST, 'Invalid JSON'), { status: 400 })
   }
 
+  if (typeof body !== 'object' || body === null) {
+    return Response.json(jsonrpcError(null, INVALID_REQUEST, 'Invalid JSON-RPC request'), { status: 400 })
+  }
+
   const { jsonrpc, id, method, params } = body
   if (jsonrpc !== '2.0' || !method) {
     return Response.json(jsonrpcError(id ?? null, INVALID_REQUEST, 'Invalid JSON-RPC request'), { status: 400 })

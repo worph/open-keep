@@ -170,3 +170,29 @@ describe('noteStore', () => {
     })
   })
 })
+
+describe('reorderNotes failing after the store changed', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('restores the order but keeps the other changes', async () => {
+    let fail!: () => void
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise((resolve) => (fail = () => resolve({ ok: false }))))
+    )
+    const [a, b, c, added] = ['a', 'b', 'c', 'new'].map((id) => ({ ...mockNote, id }))
+    useNoteStore.setState({ notes: [a, b, c], error: null })
+
+    const reorder = useNoteStore.getState().reorderNotes(['c', 'a', 'b'])
+    // Meanwhile: one note created, one edited, one removed.
+    const edited = { ...a, title: 'Edited' }
+    useNoteStore.setState({ notes: [added, c, edited] })
+    fail()
+    await reorder
+
+    expect(useNoteStore.getState().notes).toEqual([added, edited, c])
+    expect(useNoteStore.getState().error).toBe('Failed to reorder notes')
+  })
+})

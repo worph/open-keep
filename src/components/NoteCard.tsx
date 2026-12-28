@@ -139,10 +139,14 @@ export function NoteCardContent({ note }: NoteCardContentProps) {
   const [showLabelPicker, setShowLabelPicker] = useState(false)
 
   const handleToggleChecklistItem = async (itemId: string) => {
-    const updatedItems = note.checklistItems.map((item) =>
-      item.id === itemId ? { ...item, isChecked: !item.isChecked } : item
-    )
-    await updateNote(note.id, { checklistItems: updatedItems })
+    // The new state comes from what the user saw; the rest of the list comes from
+    // the current note, so a toggle still being saved is not overwritten.
+    const isChecked = !note.checklistItems.find((item) => item.id === itemId)?.isChecked
+    await updateNote(note.id, (current) => ({
+      checklistItems: current.checklistItems.map((item) =>
+        item.id === itemId ? { ...item, isChecked } : item
+      ),
+    }))
   }
 
   return (

@@ -323,3 +323,16 @@ describe('handleToolCall', () => {
     })
   })
 })
+
+describe('create_label racing another request', () => {
+  it('reports a duplicate when the name is taken after the check', async () => {
+    resetPrismaMocks()
+    mockPrisma.label.findUnique.mockResolvedValue(null)
+    mockPrisma.label.create.mockRejectedValue({ code: 'P2002' })
+
+    await expect(handleToolCall('create_label', { name: 'Work' })).rejects.toMatchObject({
+      code: INVALID_PARAMS,
+      message: 'Label already exists: Work',
+    })
+  })
+})

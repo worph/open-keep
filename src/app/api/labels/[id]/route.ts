@@ -31,7 +31,14 @@ export async function PATCH(
     })
 
     return NextResponse.json(label)
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return NextResponse.json({ error: 'Label not found' }, { status: 404 })
+    }
+    // A concurrent request took the name after the check above.
+    if (error?.code === 'P2002') {
+      return NextResponse.json({ error: 'Label already exists' }, { status: 409 })
+    }
     console.error('Failed to update label:', error)
     return NextResponse.json({ error: 'Failed to update label' }, { status: 500 })
   }
@@ -48,7 +55,10 @@ export async function DELETE(
     })
 
     return NextResponse.json({ success: true })
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.code === 'P2025') {
+      return NextResponse.json({ error: 'Label not found' }, { status: 404 })
+    }
     console.error('Failed to delete label:', error)
     return NextResponse.json({ error: 'Failed to delete label' }, { status: 500 })
   }

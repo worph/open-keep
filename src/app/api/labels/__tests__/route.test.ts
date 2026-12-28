@@ -79,3 +79,21 @@ describe('POST /api/labels', () => {
     expect(data.error).toBe('Name is required')
   })
 })
+
+describe('POST /api/labels racing another request', () => {
+  it('returns 409 when the name is taken after the check', async () => {
+    resetPrismaMocks()
+    mockPrisma.label.findUnique.mockResolvedValue(null)
+    mockPrisma.label.create.mockRejectedValue({ code: 'P2002' })
+
+    const response = await POST(
+      new NextRequest('http://localhost/api/labels', {
+        method: 'POST',
+        body: JSON.stringify({ name: 'Work' }),
+      })
+    )
+
+    expect(response.status).toBe(409)
+    expect((await response.json()).error).toBe('Label already exists')
+  })
+})

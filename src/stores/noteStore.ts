@@ -13,11 +13,17 @@ interface NoteState {
   fetchNotes: (params?: FetchNotesParams) => Promise<void>
   refetchNotes: () => Promise<void>
   createNote: (input: CreateNoteInput) => Promise<Note | null>
-  updateNote: (id: string, input: UpdateNoteInput) => Promise<boolean>
+  // Pass a function when the input depends on the note's current value: it runs
+  // once earlier updates of the same note have finished.
+  updateNote: (
+    id: string,
+    input: UpdateNoteInput | ((current: Note) => UpdateNoteInput)
+  ) => Promise<boolean>
   deleteNote: (id: string) => Promise<void>
-  archiveNote: (id: string) => Promise<void>
+  // `edits` are saved in the same request; resolves to false if it failed.
+  archiveNote: (id: string, edits?: UpdateNoteInput) => Promise<boolean>
   unarchiveNote: (id: string) => Promise<void>
-  trashNote: (id: string) => Promise<void>
+  trashNote: (id: string, edits?: UpdateNoteInput) => Promise<boolean>
   restoreNote: (id: string) => Promise<void>
   togglePin: (id: string) => Promise<void>
   reorderNotes: (noteIds: string[]) => Promise<void>
@@ -27,6 +33,11 @@ interface NoteState {
 let latestFetchId = 0
 // Filters of the most recent fetchNotes call (the current view), reused by refetchNotes.
 let lastFetchParams: FetchNotesParams | undefined
+// Identifies the most recent reorderNotes call; an older one that fails must not undo it.
+let latestReorderId = 0
+// Last queued update per note, so updates of one note are sent one at a time.
+// Never rejects; resolves to the note as last saved by the queue, if any.
+const updateQueues = new Map<string, Promise<Note | undefined>>()
 
 export const useNoteStore = create<NoteState>((set, get) => ({
   notes: [],
@@ -85,23 +96,44 @@ export const useNoteStore = create<NoteState>((set, get) => ({
   },
 
   updateNote: async (id, input) => {
-    try {
-      const res = await fetch(`/api/notes/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      })
-      if (!res.ok) throw new Error('Failed to update note')
-      const updatedNote = await res.json()
-      set((state) => ({
-        notes: state.notes.map((n) => (n.id === id ? updatedNote : n)),
-      }))
-      return true
-    } catch (error) {
-      console.error('Failed to update note:', error)
-      set({ error: (error as Error).message })
-      return false
+    const findNote = () => get().notes.find((n) => n.id === id)
+    // Fallback for when the user leaves the view while this update is queued.
+    const noteAtCall = findNote()
+    let ok = false
+
+    const send = async (lastSaved?: Note): Promise<Note | undefined> => {
+      try {
+        let body = input
+        if (typeof body === 'function') {
+          const current = lastSaved ?? findNote() ?? noteAtCall
+          if (!current) throw new Error('Failed to update note')
+          body = body(current)
+        }
+        const res = await fetch(`/api/notes/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+        if (!res.ok) throw new Error('Failed to update note')
+        const updatedNote: Note = await res.json()
+        set((state) => ({
+          notes: state.notes.map((n) => (n.id === id ? updatedNote : n)),
+        }))
+        ok = true
+        return updatedNote
+      } catch (error) {
+        console.error('Failed to update note:', error)
+        set({ error: (error as Error).message })
+        return lastSaved
+      }
     }
+
+    const previous = updateQueues.get(id)
+    const run = previous ? previous.then(send) : send()
+    updateQueues.set(id, run)
+    await run
+    if (updateQueues.get(id) === run) updateQueues.delete(id)
+    return ok
   },
 
   deleteNote: async (id) => {
@@ -115,9 +147,10 @@ export const useNoteStore = create<NoteState>((set, get) => ({
     }
   },
 
-  archiveNote: async (id) => {
-    if (!(await get().updateNote(id, { isArchived: true }))) return
+  archiveNote: async (id, edits) => {
+    if (!(await get().updateNote(id, { ...edits, isArchived: true }))) return false
     set((state) => ({ notes: state.notes.filter((n) => n.id !== id) }))
+    return true
   },
 
   unarchiveNote: async (id) => {
@@ -125,9 +158,10 @@ export const useNoteStore = create<NoteState>((set, get) => ({
     set((state) => ({ notes: state.notes.filter((n) => n.id !== id) }))
   },
 
-  trashNote: async (id) => {
-    if (!(await get().updateNote(id, { isTrashed: true }))) return
+  trashNote: async (id, edits) => {
+    if (!(await get().updateNote(id, { ...edits, isTrashed: true }))) return false
     set((state) => ({ notes: state.notes.filter((n) => n.id !== id) }))
+    return true
   },
 
   restoreNote: async (id) => {
@@ -143,6 +177,7 @@ export const useNoteStore = create<NoteState>((set, get) => ({
   },
 
   reorderNotes: async (noteIds) => {
+    const reorderId = ++latestReorderId
     const previous = get().notes
     const byId = new Map(previous.map((n) => [n.id, n]))
     const ordered = noteIds.map((id) => byId.get(id)).filter((n): n is Note => !!n)
@@ -157,7 +192,18 @@ export const useNoteStore = create<NoteState>((set, get) => ({
       if (!res.ok) throw new Error('Failed to reorder notes')
     } catch (error) {
       console.error('Failed to reorder notes:', error)
-      set({ notes: previous, error: (error as Error).message })
+      set({ error: (error as Error).message })
+      if (reorderId !== latestReorderId) return
+      // Restore only the order: notes may have been added, edited or removed
+      // since. Notes that were not there before keep their place.
+      const rank = new Map(previous.map((n, index) => [n.id, index]))
+      set((state) => {
+        const restored = state.notes
+          .filter((n) => rank.has(n.id))
+          .sort((a, b) => rank.get(a.id)! - rank.get(b.id)!)
+        let next = 0
+        return { notes: state.notes.map((n) => (rank.has(n.id) ? restored[next++] : n)) }
+      })
     }
   },
 }))

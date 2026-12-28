@@ -170,3 +170,37 @@ describe('DELETE /api/notes/[id]', () => {
     expect(mockPrisma.note.delete).toHaveBeenCalledWith({ where: { id: 'note-1' } })
   })
 })
+
+describe('a note that does not exist', () => {
+  beforeEach(() => {
+    resetPrismaMocks()
+    mockPrisma.$transaction.mockImplementation((cb: any) => cb(mockPrisma))
+  })
+
+  it('PATCH returns 404 without writing anything', async () => {
+    mockPrisma.note.findUnique.mockResolvedValue(null)
+
+    const response = await PATCH(
+      patchRequest({ checklistItems: [{ text: 'A' }], labelIds: ['l1'] }),
+      params('note-1')
+    )
+
+    expect(response.status).toBe(404)
+    expect((await response.json()).error).toBe('Note not found')
+    expect(mockPrisma.checklistItem.createMany).not.toHaveBeenCalled()
+    expect(mockPrisma.noteLabel.createMany).not.toHaveBeenCalled()
+    expect(mockPrisma.note.update).not.toHaveBeenCalled()
+  })
+
+  it('DELETE returns 404', async () => {
+    mockPrisma.note.delete.mockRejectedValue({ code: 'P2025' })
+
+    const response = await DELETE(
+      new NextRequest('http://localhost/api/notes/note-1', { method: 'DELETE' }),
+      params('note-1')
+    )
+
+    expect(response.status).toBe(404)
+    expect((await response.json()).error).toBe('Note not found')
+  })
+})

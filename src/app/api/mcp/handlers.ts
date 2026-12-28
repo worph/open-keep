@@ -176,8 +176,16 @@ async function createLabel(args: ToolArgs) {
   if (existing) {
     throw new McpError(INVALID_PARAMS, `Label already exists: ${name.trim()}`)
   }
-  const label = await prisma.label.create({ data: { name: name.trim() } })
-  return textResult(label)
+  try {
+    const label = await prisma.label.create({ data: { name: name.trim() } })
+    return textResult(label)
+  } catch (e: any) {
+    // A concurrent request took the name after the check above.
+    if (e.code === 'P2002') {
+      throw new McpError(INVALID_PARAMS, `Label already exists: ${name.trim()}`)
+    }
+    throw e
+  }
 }
 
 async function deleteLabel(args: ToolArgs) {

@@ -36,7 +36,11 @@ export async function POST(request: NextRequest) {
     })
 
     return NextResponse.json(label, { status: 201 })
-  } catch (error) {
+  } catch (error: any) {
+    // A concurrent request took the name after the check above.
+    if (error?.code === 'P2002') {
+      return NextResponse.json({ error: 'Label already exists' }, { status: 409 })
+    }
     console.error('Failed to create label:', error)
     return NextResponse.json({ error: 'Failed to create label' }, { status: 500 })
   }

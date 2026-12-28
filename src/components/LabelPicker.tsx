@@ -43,10 +43,13 @@ export function LabelPicker({
     if (onToggle) {
       onToggle(labelId)
     } else if (noteId) {
-      const newLabelIds = selectedLabelIds.includes(labelId)
-        ? selectedLabelIds.filter((id) => id !== labelId)
-        : [...selectedLabelIds, labelId]
-      await updateNote(noteId, { labelIds: newLabelIds })
+      // Add or remove according to what the user saw, but start from the note's
+      // current labels so a toggle still being saved is not overwritten.
+      const wasSelected = selectedLabelIds.includes(labelId)
+      await updateNote(noteId, (current) => {
+        const otherIds = current.labels.map((l) => l.labelId).filter((id) => id !== labelId)
+        return { labelIds: wasSelected ? otherIds : [...otherIds, labelId] }
+      })
     }
   }
 

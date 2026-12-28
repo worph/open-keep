@@ -192,3 +192,16 @@ describe('GET /api/mcp (SSE)', () => {
     }
   })
 })
+
+describe('POST /api/mcp with a JSON body that is not an object', () => {
+  it.each(['null', '42', '"text"'])('returns 400 INVALID_REQUEST for %s', async (body) => {
+    const response = await POST(rpc(body))
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({
+      jsonrpc: '2.0',
+      id: null,
+      error: { code: INVALID_REQUEST, message: 'Invalid JSON-RPC request' },
+    })
+  })
+})
