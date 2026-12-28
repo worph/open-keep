@@ -35,21 +35,15 @@ interface NoteGridProps {
 }
 
 function MasonryGrid({ notes, group }: { notes: Note[]; group: string }) {
-  // masonic caches cell positions by index and throws when `items` gets shorter,
-  // so remount it (dropping that cache) each time the list shrinks.
-  const [layout, setLayout] = useState({ count: notes.length, version: 0 })
-  if (layout.count !== notes.length) {
-    setLayout({
-      count: notes.length,
-      version: notes.length < layout.count ? layout.version + 1 : layout.version,
-    })
-  }
+  // masonic caches cell positions and heights by index: it throws when `items`
+  // gets shorter and keeps stale heights when notes shift. Remount it (dropping
+  // that cache) whenever the notes or their order change.
+  const layoutKey = notes.map((note) => note.id).join(',')
 
   return (
     <Masonry
-      key={layout.version}
+      key={layoutKey}
       items={notes}
-      itemKey={(note: Note) => note.id}
       columnWidth={NOTE_CARD_WIDTH}
       columnGutter={16}
       overscanBy={2}

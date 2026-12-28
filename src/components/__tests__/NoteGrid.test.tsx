@@ -72,4 +72,29 @@ describe('NoteGrid in grid view', () => {
       expect(screen.getByText(`Note ${id}`)).toBeInTheDocument()
     }
   })
+
+  it.each([
+    ['added', ['a', 'b', 'c'], ['d', 'a', 'b', 'c']],
+    ['reordered', ['a', 'b', 'c'], ['c', 'a', 'b']],
+  ])('lays out cards by their own height when a note is %s', (_change, before, after) => {
+    // One card wide, so masonic stacks everything in a single column.
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(240)
+    const heights: Record<string, number> = { a: 50, b: 100, c: 150, d: 200 }
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      const id = this.textContent?.match(/Note ([a-d])/)?.[1]
+      return this.getAttribute('role') === 'gridcell' && id ? heights[id] : 0
+    })
+    const { rerender } = render(<NoteGrid notes={before.map((id) => makeNote(id))} />)
+
+    rerender(<NoteGrid notes={after.map((id) => makeNote(id))} />)
+
+    let expectedTop = 0
+    for (const id of after) {
+      const cell = screen.getByText(`Note ${id}`).closest<HTMLElement>('[role="gridcell"]')
+      expect(cell?.style.top).toBe(`${expectedTop}px`)
+      expectedTop += heights[id] + 16
+    }
+  })
 })
