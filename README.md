@@ -105,10 +105,12 @@ Both the dev and production containers also start `mcp-announce-start.js`, a Bea
 
 ### Register with Claude Code
 
+These commands are for Claude Code running on the host. From a container on the same Docker network, use `http://openkeep:9847/api/mcp` instead.
+
 ```bash
 # Per-project
-claude mcp add -t http open-keep http://openkeep:9847/api/mcp
+claude mcp add -t http open-keep http://localhost:9847/api/mcp
 
 # Global (all projects)
-claude mcp add -s user -t http open-keep http://openkeep:9847/api/mcp
+claude mcp add -s user -t http open-keep http://localhost:9847/api/mcp
 ```

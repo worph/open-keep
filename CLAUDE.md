@@ -15,7 +15,7 @@ Development always uses the Docker dev stack — never run `pnpm dev` directly o
 docker network create mcp-net     # Create shared MCP discovery network
 
 # Development:
-docker compose up -d              # Start dev container (http://openkeep:9847)
+docker compose up -d              # Start dev container (http://localhost:9847, or http://openkeep:9847 from containers on mcp-net)
 docker compose logs -f            # Follow logs
 docker compose restart            # Restart after config changes
 docker compose down               # Stop
@@ -100,7 +100,7 @@ SQLite with four models: **Note**, **ChecklistItem**, **Label**, **NoteLabel** (
 
 ## Testing
 
-Tests use Vitest with jsdom environment and `globals: true` (no need to import `describe`/`it`/`expect`). API and store tests mock Prisma via `src/test/mocks/prisma.ts`. Component tests use React Testing Library. Next.js navigation hooks are mocked in the setup file.
+Tests use Vitest with jsdom environment and `globals: true` (no need to import `describe`/`it`/`expect`). API tests mock Prisma via `src/test/mocks/prisma.ts`; store tests stub the global `fetch`. Component tests use React Testing Library. Next.js navigation hooks are mocked in the setup file.
 
 Path alias `@/*` maps to `src/*` in both tsconfig and vitest config.
 

@@ -27,14 +27,14 @@ A simple, open-source Google Keep alternative for personal note management.
 
 | Feature | Description |
 |---------|-------------|
-| Create note | Quick-add input at top + FAB button |
-| Title | Optional note title (text, max 200 chars) |
-| Content | Note body (text, max 10,000 chars) |
+| Create note | Quick-add input at top |
+| Title | Optional note title (text) |
+| Content | Note body (text) |
 | Color | 12 background color options |
 | Pin | Pin notes to top of the grid |
 | Archive | Move notes to archive (hidden from main view) |
-| Delete | Move to trash (auto-delete after 7 days) |
-| Copy | Duplicate a note |
+| Delete | Move to trash (kept there until permanently deleted) |
+| Import | Import notes from a Google Keep Takeout ZIP (replaces all existing notes; existing labels are deleted) |
 
 ### 2.2 Checklists
 
@@ -42,7 +42,6 @@ A simple, open-source Google Keep alternative for personal note management.
 |---------|-------------|
 | Checkbox items | Add multiple checkbox items to a note |
 | Check/uncheck | Toggle item completion |
-| Reorder items | Drag and drop to reorder |
 | Hide completed | Option to collapse checked items |
 | Convert | Toggle between text note and checklist |
 
@@ -61,8 +60,6 @@ A simple, open-source Google Keep alternative for personal note management.
 | Feature | Description |
 |---------|-------------|
 | Full-text search | Search across titles and content |
-| Filter by color | Filter notes by background color |
-| Filter by type | Notes, Checklists |
 | Filter by label | Combine with label filtering |
 
 ---
@@ -74,7 +71,7 @@ A simple, open-source Google Keep alternative for personal note management.
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │  HEADER                                                         │
-│  [☰] [Logo] [━━━━━━ Search Bar ━━━━━━] [Grid/List] [⚙] [🌙]    │
+│  [☰] [Logo] [━━━━━━ Search Bar ━━━━━━] [Grid/List] [🌙]        │
 ├────────────┬────────────────────────────────────────────────────┤
 │            │                                                    │
 │  SIDEBAR   │  MAIN CONTENT AREA                                 │
@@ -103,10 +100,9 @@ A simple, open-source Google Keep alternative for personal note management.
 | Component | Description |
 |-----------|-------------|
 | Hamburger menu | Toggle sidebar collapse |
-| Logo/Title | App branding, click to go home |
-| Search bar | Expandable search input with filters |
+| Logo/Title | App branding |
+| Search bar | Search input |
 | View toggle | Switch between grid and list view |
-| Settings | App settings dropdown |
 | Theme toggle | Light/dark mode switch |
 
 ### 3.3 Sidebar Navigation
@@ -140,7 +136,7 @@ A simple, open-source Google Keep alternative for personal note management.
 |------|--------|
 | 🎨 | Change background color |
 | 📁 | Archive note |
-| ⋮ | More options (delete, copy, labels) |
+| ⋮ | More options (delete, labels) |
 
 ---
 
@@ -148,20 +144,20 @@ A simple, open-source Google Keep alternative for personal note management.
 
 ### 4.1 Note Colors (12 options)
 
-| Name | Light Mode | Dark Mode |
-|------|------------|-----------|
-| Default | `#FFFFFF` | `#202124` |
-| Coral | `#FAAFA8` | `#77172E` |
-| Peach | `#F39F76` | `#692B17` |
-| Sand | `#FFF8B8` | `#7C4A03` |
-| Mint | `#E2F6D3` | `#264D3B` |
-| Sage | `#B4DDD3` | `#0C625D` |
-| Fog | `#D4E4ED` | `#256377` |
-| Storm | `#AECCDC` | `#284255` |
-| Dusk | `#D3BFDB` | `#472E5B` |
-| Blossom | `#F6E2DD` | `#6C394F` |
-| Clay | `#E9E3D4` | `#4B443A` |
-| Chalk | `#EFEFF1` | `#232427` |
+| ID | Name | Light Mode | Dark Mode |
+|----|------|------------|-----------|
+| `default` | Default | `#ffffff` | `#202124` |
+| `red` | Red | `#f28b82` | `#5c2b29` |
+| `orange` | Orange | `#fbbc04` | `#614a19` |
+| `yellow` | Yellow | `#fff475` | `#635d19` |
+| `green` | Green | `#ccff90` | `#345920` |
+| `teal` | Teal | `#a7ffeb` | `#16504b` |
+| `blue` | Blue | `#cbf0f8` | `#2d555e` |
+| `darkblue` | Dark Blue | `#aecbfa` | `#1e3a5f` |
+| `purple` | Purple | `#d7aefb` | `#42275e` |
+| `pink` | Pink | `#fdcfe8` | `#5b2245` |
+| `brown` | Brown | `#e6c9a8` | `#442f19` |
+| `gray` | Gray | `#e8eaed` | `#3c3f43` |
 
 ---
 
@@ -172,14 +168,14 @@ A simple, open-source Google Keep alternative for personal note management.
 ```typescript
 interface Note {
   id: string;              // UUID
-  title: string;           // Optional, max 200 chars
-  content: string;         // Max 10,000 chars
+  title: string;           // Optional
+  content: string;
   type: 'note' | 'checklist';
   color: NoteColor;        // Enum of 12 colors
   isPinned: boolean;
   isArchived: boolean;
   isTrashed: boolean;
-  trashedAt: Date | null;  // For auto-delete after 7 days
+  trashedAt: Date | null;  // When the note was moved to trash
   labels: string[];        // Array of label IDs
   checklistItems: ChecklistItem[];
   createdAt: Date;
@@ -193,7 +189,7 @@ interface Note {
 ```typescript
 interface ChecklistItem {
   id: string;
-  text: string;            // Max 1,000 chars
+  text: string;
   isChecked: boolean;
   position: number;        // For ordering within note
 }
@@ -204,7 +200,7 @@ interface ChecklistItem {
 ```typescript
 interface Label {
   id: string;
-  name: string;            // Max 50 chars, unique
+  name: string;            // Unique
   createdAt: Date;
 }
 ```
@@ -218,8 +214,7 @@ interface Label {
 | `/` | Home | All active notes (not archived/trashed) |
 | `/label/:id` | Label | Notes filtered by specific label |
 | `/archive` | Archive | Archived notes |
-| `/trash` | Trash | Trashed notes (7-day retention) |
-| `/search` | Search | Search results view |
+| `/trash` | Trash | Trashed notes (kept until permanently deleted) |
 
 ---
 
@@ -229,32 +224,20 @@ interface Label {
 1. Click on "Take a note..." input area
 2. Input expands to show title field and toolbar
 3. Type title (optional) and content
-4. Click outside or press Escape to save
+4. Click outside or press Close to save
 5. Empty notes are discarded
 
 ### 7.2 Note Editing
 1. Click on any note card to open expanded editor
 2. Modal/overlay displays full note
 3. All fields are editable inline
-4. Changes auto-save on blur or after 2s of inactivity
-5. Click outside or X to close
+4. Click outside or press Close to save and close
+5. Archiving or trashing the note from the editor also saves the changes
 
 ### 7.3 Drag and Drop
 - Notes can be reordered via drag and drop
 - Visual placeholder shows drop position
 - Order persists across sessions
-
-### 7.4 Keyboard Shortcuts
-
-| Shortcut | Action |
-|----------|--------|
-| `C` | Create new note |
-| `L` | Create new checklist |
-| `/` | Focus search |
-| `Esc` | Close editor / Clear search |
-| `E` | Edit selected note |
-| `#` | Open label picker |
-| `Delete` | Move to trash |
 
 ---
 
@@ -283,15 +266,12 @@ interface Label {
 ### Notes
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/notes` | List all notes (with filters) |
+| GET | `/api/notes` | List notes (filters: `archived`, `trashed`, `labelId`, `q`) |
 | POST | `/api/notes` | Create a note |
+| PUT | `/api/notes` | Reorder notes (`noteIds` array in the new order) |
 | GET | `/api/notes/:id` | Get single note |
-| PATCH | `/api/notes/:id` | Update a note |
+| PATCH | `/api/notes/:id` | Update a note (archive/unarchive with `isArchived`, trash/restore with `isTrashed`) |
 | DELETE | `/api/notes/:id` | Permanently delete |
-| POST | `/api/notes/:id/archive` | Archive a note |
-| POST | `/api/notes/:id/unarchive` | Restore from archive |
-| POST | `/api/notes/:id/trash` | Move to trash |
-| POST | `/api/notes/:id/restore` | Restore from trash |
 
 ### Labels
 | Method | Endpoint | Description |
@@ -304,7 +284,18 @@ interface Label {
 ### Search
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/search?q=` | Search notes |
+| GET | `/api/notes?q=` | Search notes |
+
+### Import
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/import` | Replace all notes with an imported Google Keep set (existing labels are deleted) |
+
+### MCP
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/mcp` | Open an SSE session |
+| POST | `/api/mcp` | Send a JSON-RPC request |
 
 ---
 
@@ -312,10 +303,8 @@ interface Label {
 
 | Setting | Options | Default |
 |---------|---------|---------|
-| Theme | Light / Dark / System | System |
+| Theme | Light / Dark | Light |
 | Default view | Grid / List | Grid |
-| New note position | Top / Bottom | Top |
-| Trash auto-delete | 7 / 14 / 30 days | 7 days |
 
 ---
 
@@ -327,7 +316,6 @@ interface Label {
 - Voice notes
 - Collaboration/sharing
 - Export (JSON, Markdown)
-- Import from Google Keep
 - Mobile apps (PWA first)
 - Browser extension
 - Sync across devices
