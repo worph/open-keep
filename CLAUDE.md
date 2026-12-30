@@ -76,7 +76,7 @@ Source: `src/app/api/mcp/` (route.ts, tools.ts, handlers.ts, errors.ts)
 - `import/route.ts` — POST (replace all notes with an imported Google Keep set; deletes existing notes and labels, labels are not recreated)
 - `mcp/route.ts` — GET (SSE session), POST (JSON-RPC) — MCP server endpoint
 
-All `/api/*` routes (including import and mcp) pass through `src/middleware.ts`, a CSRF check: POST/PUT/PATCH without `Content-Type: application/json` get 415, and any non-GET/HEAD/OPTIONS request whose `Origin` header doesn't match the host gets 403. Requests with no `Origin` header (e.g. MCP clients) skip the origin check.
+All `/api/*` routes (including import and mcp) pass through `src/middleware.ts`, a host allowlist and CSRF check: any request (GET included) whose `Host` is not `localhost`, `openkeep`, an IP address or a name listed in `OPENKEEP_ALLOWED_HOSTS` (comma-separated) gets 403, POST/PUT/PATCH without `Content-Type: application/json` get 415, and any non-GET/HEAD/OPTIONS request whose `Origin` header doesn't match the host gets 403. Requests with no `Origin` header (e.g. MCP clients) skip the origin check.
 
 ### State Management (`src/stores/`)
 
@@ -91,7 +91,7 @@ SQLite with four models: **Note**, **ChecklistItem**, **Label**, **NoteLabel** (
 
 ### Key Files
 
-- `src/middleware.ts` — CSRF protection for `/api/*` (JSON Content-Type required, foreign Origin rejected)
+- `src/middleware.ts` — host allowlist and CSRF protection for `/api/*` (unknown Host rejected, JSON Content-Type required, foreign Origin rejected)
 - `src/lib/prisma.ts` — singleton Prisma client (avoids hot-reload connection exhaustion)
 - `src/lib/utils.ts` — `noteColors` array (12 colors)
 - `src/types/index.ts` — shared TypeScript interfaces

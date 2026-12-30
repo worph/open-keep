@@ -16,6 +16,7 @@ services:
       - PORT=9847
       - DISCOVERY_PORT=9099
       - MCP_PORT=9847
+      - OPENKEEP_ALLOWED_HOSTS   # passed through from the host environment, if set
     command: >
       sh -c "node mcp-announce-start.js &
              pnpm prisma migrate dev --skip-generate &&

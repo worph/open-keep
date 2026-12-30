@@ -65,6 +65,19 @@ host data directory is writable by the user the container runs as:
 mkdir -p ./data && sudo chown -R 1000:1000 ./data
 ```
 
+### Allowed hostnames
+
+To block DNS rebinding attacks, the API only answers requests whose `Host` is
+`localhost`, `openkeep` or an IP address, and returns 403 for any other name. If
+you reach OpenKeep under another name (a reverse proxy domain, a LAN hostname),
+list it in `OPENKEEP_ALLOWED_HOSTS`, comma-separated. Ports are ignored and
+wildcards are not supported:
+
+```yaml
+    environment:
+      - OPENKEEP_ALLOWED_HOSTS=notes.example.com,nas.local
+```
+
 ### Upgrading from an image that ran as root
 
 Earlier images ran as root unless `user:` was set, so an existing database may be
